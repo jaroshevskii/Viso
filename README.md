@@ -1,80 +1,39 @@
 # Viso
 
-**Viso** is a mobile information-measurement system (iOS app) for recognizing objects in images and generating human-readable explanations. It uses Apple’s **Vision** framework for on-device object detection and **FoundationModels** to generate GPT-style text descriptions — all running fully offline.
-
-## Demo
+An iOS app that labels photos on the device and exports the labels as CSV.
 
 https://github.com/user-attachments/assets/54f08f6b-a5ab-4ed0-b752-99d8cc0f970d
 
-## 🧠 Features
+> The project is being rebuilt. This page describes what the code does today.
 
-- Load images from camera or photo library
-- Detect multiple objects using the Vision framework
-- Generate natural language explanations using FoundationModels
-- Export results (object labels and confidence scores) to CSV
-- Entirely offline — no internet required
-- Built with The Composable Architecture (TCA)
+## What works
 
-## 📱 Interface Overview
+- Import several images from the photo library.
+- Label each image with Apple's Vision framework.
+- Generate a text interpretation of the labels with Foundation Models, if Apple Intelligence is available.
+- Export labels and confidence values as CSV.
 
-- **Main screen**: View analyzed images and top predictions
-- **Result screen**: Tap an image to view a generated explanation
-- **Export**: One-tap CSV export with all object data
-- Smooth navigation, iOS-native UX following Human Interface Guidelines
+Photos are processed on the device. The app has no server and makes no network requests of its own.
 
-## 🛠 Technology Stack
+## Known limits
 
-- Swift 5.9 / Swift 6
-- [Vision Framework](https://developer.apple.com/documentation/vision/)
-- [FoundationModels](https://developer.apple.com/machine-learning/)
-- [The Composable Architecture (TCA)](https://github.com/pointfreeco/swift-composable-architecture)
-- SwiftUI & UIKit
-- Local CSV export module
+- The language model sees the labels, not the photo, so its text can include things that are not there.
+- Photos and results are lost when the app closes.
+- If one image in a selection can't be labelled, the whole selection fails without a message.
+- Use a device. In a separate test program, the Vision request used for labelling failed in the iOS 27.2 simulator.
+- There are no tests yet.
 
-## 📂 Example CSV Output
+## Build
 
-```csv
-ID,Observation,Confidence
-E9D4732F...,table,0.87
-E9D4732F...,vegetable,0.76
-E9D4732F...,salad,0.72
-````
+Requires Xcode 27.2. The app runs on iOS 26 or later.
 
-Each row represents an object detected in an image with its confidence score.
+```bash
+git clone https://github.com/jaroshevskii/Viso.git
+open Viso/Viso.xcodeproj
+```
 
-## 📦 Installation (for developers)
+Built with SwiftUI and [The Composable Architecture](https://github.com/pointfreeco/swift-composable-architecture).
 
-1. Clone the repository:
+## License
 
-   ```bash
-   git clone https://github.com/jaroshevskii/Viso.git
-   ```
-
-2. Open the project in Xcode:
-
-   ```bash
-   open Viso.xcodeproj
-   ```
-
-3. Build and run on a physical iOS device (iOS 26+ recommended)
-
-> ⚠️ **Note**: FoundationModels require Apple Silicon or A17+ for local inference
-
-## 🧪 Sample Result
-
-Given an image of a salad on a wooden table:
-
-**Detected objects:**
-
-* `structure` (0.93)
-* `wood_processed` (0.93)
-* `food` (0.76)
-* `salad` (0.69)
-
-**Generated explanation:**
-
-> "The image shows a wooden table with a vegetable-based dish, likely a salad, and accompanying kitchen utensils."
-
-## 📃 License
-
-This project is licensed under the MIT License. See the [LICENSE](./LICENSE.md) file for details.
+[MIT](LICENSE.md)
