@@ -6,6 +6,9 @@ DerivedData/
 
 # Secrets and signing
 .env
+.env.*
+*.cer
+*.p8
 *.p12
 *.mobileprovision
 

@@ -20,7 +20,7 @@ Photos are processed on the device. The app has no server and makes no network r
 - The language model sees the labels, not the photo, so its text can include things that are not there.
 - Photos and results are lost when the app closes.
 - If one image in a selection can't be labelled, the whole selection fails without a message.
-- Labelling does not work in the iOS 27.2 simulator we tested. Use a device.
+- Use a device. In a separate test program, the Vision request used for labelling failed in the iOS 27.2 simulator.
 - There are no tests yet.
 
 ## Build
