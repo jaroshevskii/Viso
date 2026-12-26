@@ -75,16 +75,18 @@ All probes used synthetic data and throwaway code.
 **Not verified:** real album pages, handwriting (Cyrillic above all), radio behaviour and the local network
 permission on real iPhones, and demand.
 
-## 3. Problems in the current code
+## 3. Problems found in the original code
 
-- It does not build with Xcode 27.2: pinned TCA 1.20.2 fails to compile, and `ResultsView.swift:86` passes a stream snapshot where a string is expected.
+This is the audit from before the first change. `PROGRESS.md` says what has been fixed since.
+
+- It did not build with Xcode 27.2: pinned TCA 1.20.2 failed to compile, and `ResultsView.swift:86` passed a stream snapshot where a string is expected.
 - One unreadable photo discards the whole batch (`ImageClassifierClient.swift:33`).
 - Load, classification and export errors never reach the user (`MainFeature.swift:41`, `:66`, `MainView.swift:151`); a failed write leaves `isLoading` true (`:43`).
 - `ImageFile.id` is random per instance; nothing survives a relaunch; temporary files stay behind.
 - The model session lives in a view, so `TestStore` cannot reach it. The model sees only labels and invents details.
 - Photo titles are `UUID.jpg`, heights are fixed, white fills disappear in light mode.
-- No tests, CI, lint, previews, app icon or `.gitignore`; `xcuserdata` is committed.
-- The README claims camera import and object detection, which do not exist.
+- No tests, CI, lint, previews, app icon or `.gitignore`; `xcuserdata` was committed.
+- The README claimed camera import and object detection, which did not exist.
 
 A pattern search of the git history found no secrets.
 
@@ -136,7 +138,7 @@ Logic Pro are references for structure only; no artwork, text or styling is copi
 | HEIC with the front and back of a print in one file | Apple platforms; other programs may show only the front |
 | CSV source log | Spreadsheets, DaVinci Resolve (import to be tested) |
 | HTML album in a ZIP, no scripts or network | Opening the album in any browser, years from now |
-| JSON, versioned, with every account | Loss-free re-import |
+| JSON, versioned, with every shared account | Re-import without losing anything that was exported |
 | FCPXML, then PDF and GEDCOM | Final Cut Pro; printing; genealogy. After the first slice |
 
 - Phone captures are called reference scans. Broadcast work needs a high-resolution master, so an item can be
@@ -173,7 +175,7 @@ Intelligence the user fills the fields by hand. The app never guesses who is in 
 absent relative (HPKE and a signature); App Shortcuts and Spotlight; a scratch mask the user
 confirms; optional Claude, off by default.
 
-**Left out:** CloudKit, general CRDT libraries, group messaging protocols, mesh relaying, Multipeer
+**Left out:** CloudKit for now, general CRDT libraries, group messaging protocols, mesh relaying, Multipeer
 Connectivity (deprecated in iOS 27), OpenCV, custom cryptography. Also face restoration and colourising: they
 can invent a relative's face or a colour that never existed.
 
@@ -245,14 +247,15 @@ Lint and formatting use the `swift format` shipped with Xcode. Minimum iOS stays
 | Merge | Random scenarios with a printed seed: all phones agree, order does not matter, repeats are harmless. The broken versions stay as tests that must fail |
 | Export | Export, import, export gives identical JSON; metadata read back; a marker in a private entry appears in no output file |
 | Data | Crash at each write boundary, migration with real rows, in-memory database |
-| Sync | Simulated network, clock and randomness; wrong certificate, altered, repeated and oversized messages; a private entry never leaves |
+| Sync | Simulated network, clock and randomness; wrong certificate, altered, repeated and oversized messages; a private entry never reaches another person's device |
 | `TestStore` | Partial import failure, retry, cancellation, disagreement and its resolution |
 | Snapshots | Components and key states in light, dark and large text; pinned iPhone 17, iOS 27.2 |
 | XCUITest | Import to memory, disagreement, relaunch, accessibility audit |
 | By hand | Two phones, real pages; results published as counts |
 
-CI runs on the GitHub `xcode-27` image (Xcode 27.2, free for public repositories): lint, package tests, iOS
-tests with snapshots, and UI tests, in parallel behind one `ci-gate`. Actions are pinned by commit.
+CI runs on the GitHub `xcode-27` image (Xcode 27.2, free for public repositories). Today it runs lint with
+the package tests, and a build, behind one `ci-gate`. iOS tests with snapshots and UI tests join as those parts
+are written. Actions are pinned by commit.
 CI never records snapshots and never calls a language model.
 
 **Page detection:** precision and recall on real pages, published with counts and failures.
@@ -272,11 +275,11 @@ Each item is one or more small PRs. Merge only with green CI and a review by an 
 | Agent | Owns |
 |---|---|
 | Core | `VisoCore`: dates (in review), clock, merge, property tests |
-| Data | `Persistence` |
+| Data | `Persistence`, the sample album |
 | Scanner | `PageScanner`, then `AlbumExport` |
 | Design | `DesignSystem` and snapshots |
 | Sync | `NearbySync`, after Core and Data are merged |
-| Features | `AlbumFeature`, `MemoryFeature`, `TimelineFeature`, `AppFeature`, then `SyncFeature` |
+| Features | `AlbumFeature`, `MemoryFeature`, `TimelineFeature`, `AppFeature`, `ModelAssets`, then `SyncFeature` |
 | UI tests | `VisoUITests` |
 | Reviewer | nothing; reviews every PR |
 
@@ -302,7 +305,7 @@ Anything unused by the end is removed.
 | Risk | Response |
 |---|---|
 | The scope is large | Finish the first slice before anything else; sync ships in two steps |
-| A free Apple account: installs expire after 7 days, no TestFlight, iCloud or push | Video, product page and source for reviewers; no feature depends on paid services |
+| The app must work without paid Apple services: no TestFlight, iCloud or push | Video, product page and source for reviewers; no feature depends on paid services |
 | Our detection results come from pages we drew ourselves | Repeat on real pages before publishing any number |
 | Handwriting is read badly | Captions are suggestions; manual entry is always available; test real pages early |
 | Sync works in simulators but not on phones | Test on a real iPhone before the photo transfer is built |
