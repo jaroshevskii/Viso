@@ -83,7 +83,7 @@ struct ResultsView: View {
             for try await partialResponse in session.streamResponse(to: prompt) {
 
                 await MainActor.run {
-                    if let attrStr = try? AttributedString(markdown: partialResponse, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)) {
+                    if let attrStr = try? AttributedString(markdown: partialResponse.content, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)) {
                         attributedResponse = attrStr
                     }
                 }
