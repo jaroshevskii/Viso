@@ -16,7 +16,7 @@ Updated 26 December 2026. A new session should read this file, `PLAN.md` and `CL
 1. App skeleton: `AppFeature` and `DesignSystem` in the package, snapshot tests on a pinned simulator.
 2. `Persistence`: schema, migrations, operation log.
 3. `PageScanner`, measured on public-domain album pages.
-4. First slice: page, prints, two accounts, timeline, export.
+4. First slice: sample album, page, prints, two accounts, timeline, export.
 
 ## Open questions
 
@@ -28,4 +28,5 @@ Updated 26 December 2026. A new session should read this file, `PLAN.md` and `CL
 
 - The app on a real device.
 - Anything on real album pages or glossy prints.
+- The first CI run of #4 had two jobs that GitHub never gave a runner; they were started again.
 - `main` is not protected, so CI does not yet block a merge by itself.

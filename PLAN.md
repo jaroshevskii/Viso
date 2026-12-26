@@ -99,13 +99,22 @@ A pattern search of the git history found no secrets.
 | 5 | **Glare removal.** Several shots of a glossy print become one clean image | Metal, registration, memory limits |
 | 6 | **Sync.** Pair by scanning QR codes, then exchange changes directly, then photos in resumable chunks | Distributed data, Network framework, security |
 | 7 | **Optional models.** Someone who wants to dictate memories can agree during onboarding, and the speech model downloads ahead of time. Otherwise the app asks when they first need it. Every screen shows the same download | Shared state, concurrency, recovery |
-| 8 | **Private entries.** An entry marked "only me" reaches the author's own devices and nobody else | Privacy enforced by data flow, proven by tests |
+| 8 | **Sample album.** "Try a sample album" sits next to "Import" on the first screen. A few public-domain pages with invented, clearly labelled accounts ship inside the app, so it opens at once and offline. The first change shows that this is a sample; one tap removes it all | First-run experience, data isolation |
+| 9 | **Private entries.** An entry marked "only me" reaches the author's own devices and nobody else | Privacy enforced by data flow, proven by tests |
 
-**First finished slice:** album page, separate prints, two conflicting accounts, timeline, export opened in
+**First finished slice:** sample album, album page, separate prints, two conflicting accounts, timeline, export opened in
 another program. Glare removal and sync start only after it works from end to end. Glare removal also needs a
 test on real glossy prints first.
 
+The sample goes through the same import, storage and export code as a real album. It is also what the demo video,
+UI tests and screenshots use, so nobody's private photos are needed. A larger set may be an
+optional download later.
+
 ### Platforms
+
+First the app must do its one job well on any device. Only then does a platform feature earn a place, and only if it
+makes that job shorter: Pencil for corners, drag out on the Mac, two panes on a fold. A feature that exists to show
+an API is left out.
 
 One SwiftUI app, no Catalyst. Layout follows the size of the window, never the device model.
 
