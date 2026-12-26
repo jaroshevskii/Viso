@@ -35,7 +35,9 @@ against "1987" is doubtful, not contradictory: the app should ask, not declare a
 
 - Sorting needs a rule for wide and open dates. It belongs to the screens that sort.
 - Both ends of a range need the same kind of precision, as EDTF requires. "Between summer 1984 and
-  1986" has to be entered as two years or two months.
+  1986" has to be entered with matching ends, such as two years or two months.
+- EDTF doesn't say whether decades, seasons or doubt may appear inside a range. We write them, but
+  other readers, such as edtf.js, may refuse them. Exporters have to allow for that.
 - Seasons use northern months; EDTF itself ties these season codes to no hemisphere. "Winter 1984"
   has two readings, the one that ended and the one that began that year, so December 1983 fits it
   and July 1984 doesn't.
