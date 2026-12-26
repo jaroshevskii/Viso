@@ -1,34 +1,40 @@
 /// Reading and writing the Extended Date/Time Format, a Library of Congress standard.
 ///
-/// Supports what `HistoricalDate` can express: days, months, seasons, years, decades, spans, open
+/// Supports what `HistoricalDate` can express: days, months, seasons, years, decades, ranges, open
 /// ends, and the qualifiers `~`, `?` and `%`. See https://www.loc.gov/standards/datetime/.
+///
+/// Ranges are written as "one of a set", `[1983..1986]`. EDTF also has `1983/1986`, but that is
+/// something that lasted from 1983 to 1986, so it is rejected here instead of changing its meaning.
 extension HistoricalDate {
   package var edtf: String {
     switch extent {
     case .during(let point): point.edtf
-    case .span(let start, let end): "\(start.edtf)/\(end.edtf)"
-    case .notAfter(let point): "../\(point.edtf)"
-    case .notBefore(let point): "\(point.edtf)/.."
+    case .between(let start, let end): "[\(start.edtf)..\(end.edtf)]"
+    case .notAfter(let point): "[..\(point.edtf)]"
+    case .notBefore(let point): "[\(point.edtf)..]"
     }
   }
 
   package init?(edtf: String) {
-    let parts = edtf.split(separator: "/", omittingEmptySubsequences: false)
-    switch parts.count {
-    case 1:
-      guard let point = Point(edtf: parts[0]) else { return nil }
+    guard edtf.first == "[", edtf.last == "]" else {
+      guard let point = Point(edtf: edtf[...]) else { return nil }
       self.init(during: point)
-    case 2 where parts[0] == "..":
-      guard let point = Point(edtf: parts[1]) else { return nil }
-      self.init(notAfter: point)
-    case 2 where parts[1] == "..":
-      guard let point = Point(edtf: parts[0]) else { return nil }
-      self.init(notBefore: point)
-    case 2:
-      guard let start = Point(edtf: parts[0]), let end = Point(edtf: parts[1]) else { return nil }
-      self.init(from: start, through: end)
-    default:
+      return
+    }
+    let ends = edtf.dropFirst().dropLast().split(separator: "..", omittingEmptySubsequences: false)
+    guard ends.count == 2 else { return nil }
+    switch (ends[0].isEmpty, ends[1].isEmpty) {
+    case (true, true):
       return nil
+    case (true, false):
+      guard let end = Point(edtf: ends[1]) else { return nil }
+      self.init(notAfter: end)
+    case (false, true):
+      guard let start = Point(edtf: ends[0]) else { return nil }
+      self.init(notBefore: start)
+    case (false, false):
+      guard let start = Point(edtf: ends[0]), let end = Point(edtf: ends[1]) else { return nil }
+      self.init(between: start, and: end)
     }
   }
 }
