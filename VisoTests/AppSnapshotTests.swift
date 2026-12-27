@@ -1,5 +1,7 @@
+import AlbumExport
 import AlbumImporter
 import ComposableArchitecture
+import ExportFeature
 import Foundation
 import PageScanner
 import Persistence
@@ -57,6 +59,37 @@ import VisoCore
     try await assertWideAlbum(look: .light, size: CGSize(width: 1210, height: 834)) {
       @Dependency(\.defaultDatabase) var database
       try await database.write { db in try Account.delete().execute(db) }
+    }
+  }
+
+  @Test(arguments: [Look.light, .dark, .largeText])
+  func exportOnPhone(look: Look) async throws {
+    try await assertExport(look: look) { _ in }
+  }
+
+  /// The sheet on an iPad, halfway through the album.
+  @Test func exportInProgress() async throws {
+    try await assertExport(look: .dark, size: CGSize(width: 870, height: 910)) { state in
+      let photo = state.items[4].id
+      state.shownID = photo
+      state.status = .exporting(ExportProgress(photo: photo, finishedPhotos: 4, photoCount: 9))
+    }
+  }
+
+  private func assertExport(
+    look: Look, size: CGSize? = nil, testName: String = #function,
+    prepare: (inout ExportFeature.State) -> Void
+  ) async throws {
+    try await withSampleAlbum { id in
+      let album = AlbumFeature.State(albumID: id)
+      try await album.$contents.load()
+      var state = ExportFeature.State(
+        albumID: id, items: album.contents.timeline, pageCount: album.contents.pages.count)
+      prepare(&state)
+      @Dependency(\.photoLoader) var photoLoader
+      let view = ExportView(store: Store(initialState: state) { ExportFeature() })
+        .environment(\.photoLoader, photoLoader)
+      try await assertScreen(view, look: look, size: size, testName: testName)
     }
   }
 

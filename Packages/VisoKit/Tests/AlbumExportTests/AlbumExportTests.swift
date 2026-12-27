@@ -53,10 +53,11 @@ import VisoCore
     #expect(album.pages.flatMap(\.photos).flatMap(\.accounts).count == 10)
 
     for (page, sample) in zip(album.pages, SampleAlbum.pages) {
-      let copy = try Data(contentsOf: folder.appending(path: page.image))
+      let pageImage = try #require(page.image)
+      let copy = try Data(contentsOf: folder.appending(path: pageImage))
       let original = try Data(contentsOf: sample.image)
       #expect(copy == original)
-      let pageSize = try size(folder.appending(path: page.image))
+      let pageSize = try size(folder.appending(path: pageImage))
       for photo in page.photos {
         // Each outline in this test covers a tenth of the page in both directions.
         let photoSize = try size(folder.appending(path: photo.image))
@@ -206,6 +207,48 @@ import VisoCore
       #expect(FileManager.default.fileExists(atPath: third.url.path))
     }
     #expect(try exports().count == 1)
+  }
+
+  @Test func smallExportLeavesOutThePagesButNotTheirSource() async throws {
+    let id = try await AlbumImporter.liveValue.importSample()
+    var options = ExportOptions()
+    options.photoSize = .small
+    options.includesPages = false
+    let sizes = LockIsolated<Set<Int>>([])
+    let file = try await withDependencies {
+      $0.pageScanner.straighten = { image, outline, size in
+        sizes.withValue { _ = $0.insert(size) }
+        return try await PageScanner.liveValue.straighten(image, outline, size)
+      }
+    } operation: {
+      try await AlbumExporter.write(id, options: options, in: directory)
+    }
+    #expect(sizes.value == [2000])
+    #expect(file.pageCount == 0)
+    #expect(file.photoCount == 9)
+    let folder = try unzip(file.url)
+    #expect(!FileManager.default.fileExists(atPath: folder.appending(path: "pages").path))
+    let album = try JSONDecoder().decode(
+      ExportedAlbum.self, from: Data(contentsOf: folder.appending(path: "album.json")))
+    #expect(album.pages.map(\.image) == [nil, nil])
+    #expect(album.pages.map(\.credit) == SampleAlbum.pages.map(\.credit))
+    let html = try String(contentsOf: folder.appending(path: "index.html"), encoding: .utf8)
+    #expect(html.contains("Glenn Loring Allen"))
+    #expect(!html.contains("src=\"pages/"))
+  }
+
+  @Test func everyPhotoIsReportedBeforeItIsCutOut() async throws {
+    let id = try await AlbumImporter.liveValue.importSample()
+    let reports = LockIsolated<[ExportProgress]>([])
+    _ = try await AlbumExporter.write(id, in: directory) { report in
+      reports.withValue { $0.append(report) }
+    }
+    let pages = try await database.read { db in try Page.order(by: \.position).fetchAll(db) }
+    let prints = try await database.read { db in try Print.order(by: \.position).fetchAll(db) }
+    let inOrder = pages.flatMap { page in prints.filter { $0.pageID == page.id } }
+    #expect(reports.value.map(\.photo) == inOrder.map(\.id) + [nil])
+    #expect(reports.value.map(\.finishedPhotos) == Array(0...9))
+    #expect(reports.value.allSatisfy { $0.photoCount == 9 && $0.fraction < 1 })
   }
 
   @Test func archivesGoWithTheirAlbum() async throws {

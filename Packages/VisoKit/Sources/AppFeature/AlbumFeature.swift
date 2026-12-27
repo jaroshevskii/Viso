@@ -71,7 +71,9 @@ struct AlbumFeature: Sendable {
         return .none
 
       case .exportTapped:
-        state.export = ExportFeature.State(albumID: state.albumID)
+        state.export = ExportFeature.State(
+          albumID: state.albumID, items: state.contents.timeline,
+          pageCount: state.contents.pages.count)
         return .none
 
       case .failed(let message):

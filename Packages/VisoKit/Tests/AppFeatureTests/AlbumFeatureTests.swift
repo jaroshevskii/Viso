@@ -82,7 +82,11 @@ private let prints = [(10, 2, 1), (11, 2, 0), (12, 3, 0)].map { id, page, positi
 
   @Test func exportIsAboutTheOpenAlbum() async throws {
     let store = try await makeStore()
-    await store.send(.exportTapped) { $0.export = ExportFeature.State(albumID: album.id) }
+    await store.send(.exportTapped) {
+      $0.export = ExportFeature.State(
+        albumID: album.id, items: $0.contents.timeline, pageCount: 2)
+    }
+    #expect(store.state.export?.items.isEmpty == false)
   }
 
   @Test func editorClosesWithItsPhoto() async throws {
