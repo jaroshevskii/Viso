@@ -73,9 +73,11 @@ struct LibraryFeatureTests {
       }
     }
     let keptFiles = LockIsolated<Set<String>?>(nil)
+    let removedArchives = LockIsolated<[Album.ID]>([])
     let store = TestStore(initialState: LibraryFeature.State()) {
       LibraryFeature()
     } withDependencies: {
+      $0.albumExporter.removeArchives = { id in removedArchives.withValue { $0.append(id) } }
       $0.photoStore.removeAll = { keptFiles.setValue($0) }
     }
     store.exhaustivity = .off
@@ -91,6 +93,7 @@ struct LibraryFeatureTests {
 
     #expect(try await database.read { db in try Album.fetchAll(db) }.map(\.id) == [second])
     #expect(keptFiles.value == ["second"])
+    #expect(removedArchives.value == [first])
   }
 
   @Test func importWaitsForADeletion() async throws {
@@ -102,6 +105,7 @@ struct LibraryFeatureTests {
     let store = TestStore(initialState: LibraryFeature.State()) {
       LibraryFeature()
     } withDependencies: {
+      $0.albumExporter.removeArchives = { _ in }
       $0.photoStore.removeAll = { _ in for await _ in deletions { break } }
       $0.albumImporter.importSample = { id }
     }
@@ -139,6 +143,7 @@ struct LibraryFeatureTests {
     let store = TestStore(initialState: state) {
       LibraryFeature()
     } withDependencies: {
+      $0.albumExporter.removeArchives = { _ in }
       $0.photoStore.removeAll = { _ in throw ImportFailed() }
     }
     store.exhaustivity = .off
@@ -146,7 +151,7 @@ struct LibraryFeatureTests {
     await store.receive(\.failed) {
       $0.isDeleting = false
       $0.alert = AlertState {
-        TextState("Some page files are still on this device")
+        TextState("Some files are still on this device")
       } message: {
         TextState("The disk is full.")
       }

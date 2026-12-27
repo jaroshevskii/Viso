@@ -208,6 +208,23 @@ import VisoCore
     #expect(try exports().count == 1)
   }
 
+  @Test func archivesGoWithTheirAlbum() async throws {
+    let deleted = try await AlbumImporter.liveValue.importSample()
+    let kept = UUID()
+    try await database.write { db in
+      try Album.insert { Album(id: kept, title: "Kept", createdAt: .distantPast) }.execute(db)
+    }
+    _ = try await AlbumExporter.write(deleted, in: directory)
+    let other = try await AlbumExporter.write(kept, in: directory)
+    try AlbumExporter.removeAllArchives(in: AlbumExporter.folder(of: deleted, in: directory))
+    #expect(try exports().count == 1)
+    #expect(FileManager.default.fileExists(atPath: other.url.path))
+    try AlbumExporter.removeAllArchives(in: directory)
+    #expect(!FileManager.default.fileExists(atPath: directory.path))
+    // The next start finds nothing to remove.
+    try AlbumExporter.removeAllArchives(in: directory)
+  }
+
   /// One photo with every field filled, two exact days that disagree and characters that mean
   /// something in HTML.
   @Test func nothingIsLostOnTheWay() async throws {
@@ -297,7 +314,9 @@ import VisoCore
   }
 
   private func exports() throws -> [URL] {
-    try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+    let files = FileManager.default
+    return try files.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+      .flatMap { try files.contentsOfDirectory(at: $0, includingPropertiesForKeys: nil) }
   }
 
   private func size(_ image: URL) throws -> (width: Int, height: Int) {
