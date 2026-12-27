@@ -15,6 +15,7 @@ public struct AppView: View {
         "No albums yet",
         systemImage: "photo.stack",
         description: Text("Album pages you import will appear here.")
+          .foregroundStyle(Palette.secondaryText)
       )
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .background(Palette.surround)
