@@ -68,10 +68,12 @@ private let file = ExportedFile(
   }
 
   @Test func cancellingStopsTheExport() async {
+    let started = LockIsolated(0)
     let store = TestStore(initialState: state) {
       ExportFeature()
     } withDependencies: {
       $0.albumExporter.export = { _, _, _ in
+        started.withValue { $0 += 1 }
         try await Task.never()
         return file
       }
@@ -81,6 +83,7 @@ private let file = ExportedFile(
     await store.send(.exportTapped)
     await store.send(.skimmed(to: UUID(11)))
     await store.send(.cancelTapped) { $0.status = .choosing }
+    #expect(started.value == 1)
     await store.send(.skimmed(to: UUID(11))) { $0.shownID = UUID(11) }
   }
 
