@@ -27,7 +27,9 @@ let package = Package(
     .testTarget(name: "VisoCoreTests", dependencies: ["VisoCore"]),
 
     .target(name: "PageScanner", dependencies: ["VisoCore"] + dependencies),
-    .testTarget(name: "PageScannerTests", dependencies: ["PageScanner", "SampleAlbum"]),
+    .testTarget(
+      name: "PageScannerTests", dependencies: ["PageScanner", "SampleAlbum"],
+      resources: [.process("Resources")]),
 
     .target(
       name: "Persistence",

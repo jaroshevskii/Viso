@@ -33,10 +33,14 @@ actor Straightener {
     let scaled = flat.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
     // The outermost pixels mix with the transparent surroundings.
     let bounds = scaled.extent.insetBy(dx: 1, dy: 1).integral.intersection(scaled.extent)
+    // Keeps wide color. Gray pages and scanner profiles that can only be read become sRGB.
+    var colorSpace = CGColorSpace(name: CGColorSpace.sRGB)!
+    if let space = image.colorSpace, space.model == .rgb, space.supportsOutput {
+      colorSpace = space
+    }
     guard
       let result = context.createCGImage(
-        scaled, from: bounds, format: .RGBA8,
-        colorSpace: image.colorSpace?.model == .rgb ? image.colorSpace : nil)
+        scaled, from: bounds, format: .RGBA8, colorSpace: colorSpace)
     else {
       throw PageScannerError.unusableOutline
     }

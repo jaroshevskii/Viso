@@ -53,6 +53,26 @@ import UniformTypeIdentifiers
     #expect(try properties(saved, at: 1)[kCGImagePropertyGPSDictionary] == nil)
   }
 
+  @Test func eachPictureKeepsItsOwnMetadata() async throws {
+    let gps =
+      [kCGImagePropertyGPSLatitude: 50.45, kCGImagePropertyGPSLatitudeRef: "N"] as CFDictionary
+    let image = try image(
+      .heic,
+      pictures: ["Front", "Back"].map {
+        [
+          kCGImagePropertyTIFFDictionary: [kCGImagePropertyTIFFArtist: $0],
+          kCGImagePropertyGPSDictionary: gps,
+        ]
+      })
+    let saved = try Data(contentsOf: store.url(try await store.save(image)))
+    for (index, artist) in ["Front", "Back"].enumerated() {
+      let kept = try properties(saved, at: index)
+      let tiff = kept[kCGImagePropertyTIFFDictionary] as? [CFString: Any]
+      #expect(tiff?[kCGImagePropertyTIFFArtist] as? String == artist)
+      #expect(kept[kCGImagePropertyGPSDictionary] == nil)
+    }
+  }
+
   @Test func textIsNotAnImage() async throws {
     await #expect(throws: PhotoStoreError.notAnImage) { try await store.save(Data("no".utf8)) }
   }

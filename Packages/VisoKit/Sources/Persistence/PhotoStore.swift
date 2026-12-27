@@ -74,7 +74,11 @@ extension PhotoStore {
   }
 
   /// Copies the compressed picture as it is. Works for JPEG and HEIC.
+  ///
+  /// With several pictures ImageIO gives all of them the metadata of the first, so they are
+  /// rewritten instead.
   private static func copyWithoutLocation(_ source: CGImageSource) -> Data? {
+    guard CGImageSourceGetCount(source) == 1 else { return nil }
     // Without the first option ImageIO drops everything else too, the orientation included, and
     // still reports success.
     let options =
