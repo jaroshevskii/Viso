@@ -21,7 +21,7 @@ Photos are processed on the device. The app has no server and makes no network r
 - Photos and results are lost when the app closes.
 - If one image in a selection can't be labelled, the whole selection fails without a message.
 - Use a device. In a separate test program, the Vision request used for labelling failed in the iOS 27.2 simulator.
-- There are no tests yet.
+- The app itself has no tests yet. Only the date model in `Packages/VisoKit` does.
 
 ## Build
 

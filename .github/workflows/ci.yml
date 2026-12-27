@@ -16,25 +16,18 @@ env:
   DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
 
 jobs:
-  lint:
-    name: Lint
-    runs-on: xcode-27
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: make lint
-
-  package-tests:
-    name: Package tests
+  # One job: hosted Macs with Xcode 27 are scarce, and a job that finds none fails after 15 minutes.
+  package:
+    name: Lint and package tests
     runs-on: xcode-27
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - run: make lint
       - run: make test-package
+        if: ${{ !cancelled() }}
 
   build:
     name: Build
@@ -50,7 +43,7 @@ jobs:
   ci-gate:
     name: CI gate
     if: always()
-    needs: [lint, package-tests, build]
+    needs: [package, build]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
