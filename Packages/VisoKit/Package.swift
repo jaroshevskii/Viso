@@ -4,6 +4,11 @@ import PackageDescription
 let composableArchitecture = Target.Dependency.product(
   name: "ComposableArchitecture", package: "swift-composable-architecture")
 
+let dependencies: [Target.Dependency] = [
+  .product(name: "Dependencies", package: "swift-dependencies"),
+  .product(name: "DependenciesMacros", package: "swift-dependencies"),
+]
+
 let package = Package(
   name: "VisoKit",
   platforms: [.iOS(.v26), .macOS(.v26)],
@@ -13,11 +18,24 @@ let package = Package(
   dependencies: [
     .package(
       url: "https://github.com/pointfreeco/swift-composable-architecture", from: "1.27.1",
-      traits: ["ComposableArchitecture2Deprecations"])
+      traits: ["ComposableArchitecture2Deprecations"]),
+    .package(url: "https://github.com/pointfreeco/sqlite-data", from: "1.13.0"),
+    .package(url: "https://github.com/pointfreeco/swift-dependencies", from: "1.17.2"),
   ],
   targets: [
     .target(name: "VisoCore"),
     .testTarget(name: "VisoCoreTests", dependencies: ["VisoCore"]),
+
+    .target(name: "PageScanner", dependencies: ["VisoCore"] + dependencies),
+    .testTarget(name: "PageScannerTests", dependencies: ["PageScanner", "SampleAlbum"]),
+
+    .target(
+      name: "Persistence",
+      dependencies: ["VisoCore", .product(name: "SQLiteData", package: "sqlite-data")]
+        + dependencies),
+    .testTarget(name: "PersistenceTests", dependencies: ["Persistence"]),
+
+    .target(name: "SampleAlbum", dependencies: ["VisoCore"], resources: [.process("Resources")]),
 
     .target(name: "DesignSystem"),
     .testTarget(name: "DesignSystemTests", dependencies: ["DesignSystem"]),
