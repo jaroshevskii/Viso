@@ -38,14 +38,32 @@ public struct LaunchView: View {
 
   public init() {
     do {
-      let database = try appDatabase()
-      prepareDependencies { $0.defaultDatabase = database }
+      let testFolder = try Self.testFolder()
+      let database = try appDatabase(path: testFolder?.appending(path: "albums.sqlite").path)
+      prepareDependencies {
+        $0.defaultDatabase = database
+        if let testFolder {
+          $0.photoStore = .files(in: testFolder.appending(path: "Photos"))
+        }
+      }
       store = Store(initialState: AppFeature.State()) { AppFeature() }
       failure = ""
     } catch {
       store = nil
       failure = error.localizedDescription
     }
+  }
+
+  /// UI tests start empty and never touch the albums of the person who runs them.
+  private static func testFolder() throws -> URL? {
+    #if DEBUG
+      guard let name = ProcessInfo.processInfo.environment["VISO_TEST_FOLDER"] else { return nil }
+      let folder = URL.temporaryDirectory.appending(path: name)
+      try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+      return folder
+    #else
+      return nil
+    #endif
   }
 
   public var body: some View {

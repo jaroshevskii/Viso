@@ -66,6 +66,21 @@ let package = Package(
     .testTarget(name: "TimelineTests", dependencies: ["Timeline"]),
 
     .target(
+      name: "AlbumExport",
+      dependencies: [
+        "DesignSystem", "PageScanner", "Persistence", "SampleAlbum", "Timeline", "VisoCore",
+        sqliteData,
+      ] + dependencies),
+    .testTarget(
+      name: "AlbumExportTests",
+      dependencies: ["AlbumExport", "AlbumImporter", testSupport]),
+
+    .target(
+      name: "ExportFeature",
+      dependencies: ["AlbumExport", "DesignSystem", "Persistence", composableArchitecture]),
+    .testTarget(name: "ExportFeatureTests", dependencies: ["ExportFeature"]),
+
+    .target(
       name: "LibraryFeature",
       dependencies: [
         "AlbumImporter", "DesignSystem", "Persistence", "PhotoViews", composableArchitecture,
@@ -90,7 +105,10 @@ let package = Package(
 
     .target(
       name: "AppFeature",
-      dependencies: ["LibraryFeature", "OutlineFeature", "PrintFeature", composableArchitecture]),
+      dependencies: [
+        "ExportFeature", "LibraryFeature", "OutlineFeature", "PrintFeature", "SampleAlbum",
+        composableArchitecture,
+      ]),
     .testTarget(name: "AppFeatureTests", dependencies: ["AppFeature", testSupport]),
   ],
   swiftLanguageModes: [.v6]

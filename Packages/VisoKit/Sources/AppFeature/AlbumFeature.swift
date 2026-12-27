@@ -1,4 +1,5 @@
 import ComposableArchitecture
+import ExportFeature
 import Foundation
 import OutlineFeature
 import Persistence
@@ -16,11 +17,15 @@ struct AlbumFeature: Sendable {
     @ObservationStateIgnored
     @Fetch var contents: AlbumContents.Value
     var selectedPageID: Page.ID?
+    @Presents var export: ExportFeature.State?
     @Presents var outline: OutlineFeature.State?
     /// The selected photo: a pane in a wide window, a screen in a narrow one.
     @Presents var print: PrintFeature.State?
 
+    let albumID: Album.ID
+
     init(albumID: Album.ID) {
+      self.albumID = albumID
       _contents = Fetch(
         wrappedValue: AlbumContents.Value(), AlbumContents(albumID: albumID), animation: .default)
     }
@@ -36,6 +41,8 @@ struct AlbumFeature: Sendable {
 
   enum Action {
     case addPhotoTapped
+    case export(PresentationAction<ExportFeature.Action>)
+    case exportTapped
     case outline(PresentationAction<OutlineFeature.Action>)
     case pageTapped(Page.ID)
     case print(PresentationAction<PrintFeature.Action>)
@@ -48,6 +55,10 @@ struct AlbumFeature: Sendable {
       case .addPhotoTapped:
         guard let page = state.page else { return .none }
         state.outline = OutlineFeature.State(addingTo: page)
+        return .none
+
+      case .exportTapped:
+        state.export = ExportFeature.State(albumID: state.albumID)
         return .none
 
       case .outline(.presented(.delegate(.saved(let id)))):
@@ -80,10 +91,11 @@ struct AlbumFeature: Sendable {
         state.print = PrintFeature.State(printID: id)
         return .none
 
-      case .outline, .print:
+      case .export, .outline, .print:
         return .none
       }
     }
+    .ifLet(\.$export, action: \.export) { ExportFeature() }
     .ifLet(\.$outline, action: \.outline) { OutlineFeature() }
     .ifLet(\.$print, action: \.print) { PrintFeature() }
   }

@@ -1,5 +1,6 @@
 import ComposableArchitecture
 import DependenciesTestSupport
+import ExportFeature
 import Foundation
 import OutlineFeature
 import Persistence
@@ -77,6 +78,11 @@ private let prints = [(10, 2, 1), (11, 2, 0), (12, 3, 0)].map { id, page, positi
     let store = try await makeStore()
     await store.send(.printTapped(UUID(10)))
     await store.send(.print(.presented(.delegate(.deleted)))) { $0.print = nil }
+  }
+
+  @Test func exportIsAboutTheOpenAlbum() async throws {
+    let store = try await makeStore()
+    await store.send(.exportTapped) { $0.export = ExportFeature.State(albumID: album.id) }
   }
 
   @Test func openedAlbumIsShown() async {

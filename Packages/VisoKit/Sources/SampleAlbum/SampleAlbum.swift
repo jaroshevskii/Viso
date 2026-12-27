@@ -35,6 +35,7 @@ package enum SampleAlbum {
   }
 
   package static let title = "Sample album"
+  package static let note = "Anna and George are invented. The pages and their captions are real."
 
   package static let pages = [
     Page(
