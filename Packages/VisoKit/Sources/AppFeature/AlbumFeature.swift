@@ -19,6 +19,7 @@ struct AlbumFeature: Sendable {
     var selectedPageID: Page.ID?
     /// The new name while it is being typed.
     var title = ""
+    var canRename: Bool { !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     var isRenaming = false
     @Presents var alert: AlertState<Never>?
     @Presents var export: ExportFeature.State?
@@ -113,12 +114,13 @@ struct AlbumFeature: Sendable {
         return .none
 
       case .renameConfirmed:
-        let title = state.title.trimmingCharacters(in: .whitespacesAndNewlines)
         // Without a name the album would be a blank line in the library and in the export.
-        guard !title.isEmpty else { return .none }
+        guard state.canRename else { return .none }
+        let title = state.title.trimmingCharacters(in: .whitespacesAndNewlines)
         return .run { [id = state.albumID] _ in
           try await database.write { db in
             try Album.find(id).update { $0.title = #bind(title) }.execute(db)
+            guard db.changesCount == 1 else { throw AlbumRemoved() }
           }
         } catch: { error, send in
           await send(.failed(error.localizedDescription))
@@ -166,4 +168,8 @@ struct AlbumContents: FetchKeyRequest {
         TimelineItem(print: print, page: page, accounts: accounts[print.id] ?? [])
       })
   }
+}
+
+private struct AlbumRemoved: LocalizedError {
+  var errorDescription: String? { "The album has been deleted." }
 }

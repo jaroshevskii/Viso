@@ -142,6 +142,15 @@ private let george = Account(
     #expect(entry.date?.edtf == "\(edtf)~")
   }
 
+  @Test(arguments: [
+    ("1914", 1914), ("19a14", 1914), ("19145", 1914), ("١٩١٤", 1914), ("", nil), ("x", nil),
+  ])
+  func yearTakesDigitsOnly(typed: String, year: Int?) {
+    var entry = DateEntry()
+    entry.yearText = typed
+    #expect(entry.year == year)
+  }
+
   @Test func dayThatDoesNotExistCannotBeSaved() {
     var form = AccountForm.State()
     form.author = "Anna"

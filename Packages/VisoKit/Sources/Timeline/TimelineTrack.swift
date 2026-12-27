@@ -53,11 +53,15 @@ package struct TimelineTrack: View {
           .scrollBounceBehavior(.basedOnSize)
         } else {
           // Years nobody named would look like an answer.
-          Text("Add what someone remembers about a photo, and it gets its place in time here.")
-            .font(.subheadline)
-            .foregroundStyle(Palette.secondaryText)
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+          Text(
+            items.isEmpty
+              ? "Photos you add to the page get their place in time here."
+              : "Add what someone remembers about a photo, and it gets its place in time here."
+          )
+          .font(.subheadline)
+          .foregroundStyle(Palette.secondaryText)
+          .multilineTextAlignment(.center)
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         if !undated.isEmpty {
           UndatedRow(items: undated, height: rowHeight - 4, selection: selection, select: select)

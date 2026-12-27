@@ -112,22 +112,32 @@ private let prints = [(10, 2, 1), (11, 2, 0), (12, 3, 0)].map { id, page, positi
 
   @Test(arguments: [("  Mill Valley ", "Mill Valley"), ("  ", "Album")])
   func renamedAlbumAlwaysHasAName(typed: String, stored: String) async throws {
+    @Dependency(\.defaultDatabase) var database
+    try await database.write { db in
+      try Album.insert { Album(id: UUID(9), title: "Other", createdAt: .distantPast) }.execute(db)
+    }
     let store = try await makeStore()
     await store.send(.renameTapped) {
       $0.title = "Album"
       $0.isRenaming = true
     }
     await store.send(.binding(.set(\.title, typed))) { $0.title = typed }
+    #expect(store.state.canRename == (stored != "Album"))
     await store.send(.renameConfirmed).finish()
-    @Dependency(\.defaultDatabase) var database
-    let title = try await database.read { db in try Album.find(album.id).fetchOne(db)?.title }
-    #expect(title == stored)
+    let titles = try await database.read { db in try Album.order(by: \.title).fetchAll(db) }
+      .map(\.title)
+    #expect(titles == [stored, "Other"])
   }
 
-  @Test func failedRenameIsShown() async {
-    let store = TestStore(initialState: AlbumFeature.State(albumID: album.id)) { AlbumFeature() }
+  @Test func renamingADeletedAlbumIsExplained() async throws {
+    @Dependency(\.defaultDatabase) var database
+    let store = try await makeStore()
     store.exhaustivity = .off
-    await store.send(.failed("The disk is full."))
+    await store.send(.renameTapped)
+    try await database.write { db in try Album.find(album.id).delete().execute(db) }
+    await store.send(.binding(.set(\.title, "Mill Valley")))
+    await store.send(.renameConfirmed)
+    await store.receive(\.failed, "The album has been deleted.")
     #expect(store.state.alert != nil)
   }
 
