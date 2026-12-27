@@ -50,8 +50,10 @@ struct EdgeRefiner {
 
   /// The distance from the rough side to the outermost clear change of color, positive outward.
   private func outermostEdge(at point: SIMD2<Double>, outward: SIMD2<Double>) -> Double? {
-    let reach = (Double(page.width) * 0.03).rounded()
-    let offsets = Array(stride(from: reach, through: -reach, by: -1))
+    // Looking further out finds the edge of the page or of the next print instead.
+    let outwardReach = (Double(page.width) * 0.015).rounded()
+    let inwardReach = (Double(page.width) * 0.03).rounded()
+    let offsets = Array(stride(from: outwardReach, through: -inwardReach, by: -1))
     let changes = offsets.map { offset -> Float in
       let outside = point + outward * (offset + 1)
       let inside = point + outward * (offset - 1)

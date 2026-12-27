@@ -9,7 +9,7 @@ struct PrintFinder {
     request.minimumSize = 0.1
     request.minimumConfidence = 0.3
     request.minimumAspectRatio = 0.3
-    request.quadratureToleranceDegrees = 20
+    request.quadratureToleranceDegrees = 12
 
     let candidates = try await request.perform(on: page.image).map { rectangle in
       // Vision's origin is at the bottom left.

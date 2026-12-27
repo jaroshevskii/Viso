@@ -48,6 +48,14 @@ import VisoCore
     #expect(farthestCorner(rough, truth) > 0.015)
   }
 
+  /// A page 1,000 pixels wide, with 20 pixels between two prints.
+  @Test func refinementStopsBeforeTheNextPrint() throws {
+    let left = Quad(x: 0.1, y: 0.3, width: 0.35, height: 0.4)
+    let right = Quad(x: 0.47, y: 0.3, width: 0.35, height: 0.4)
+    let refined = EdgeRefiner(page: try drawnPage(prints: [left, right])).refine(left)
+    #expect(farthestCorner(refined, left) < 0.002)
+  }
+
   @Test func refinementLeavesAnOutlineWithoutEdgesAlone() throws {
     let rough = Quad(x: 0.3, y: 0.3, width: 0.3, height: 0.3)
     #expect(EdgeRefiner(page: try drawnPage(prints: [])).refine(rough) == rough)
