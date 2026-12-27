@@ -1,3 +1,4 @@
+import AlbumImporter
 import ComposableArchitecture
 import DesignSystem
 import Persistence
@@ -13,30 +14,36 @@ package struct LibraryView: View {
     self.store = store
   }
 
+  /// Pictures from iCloud can take a while to arrive, and that is part of the wait too.
+  private var isAdding: Bool { store.isImporting || !pickedPages.isEmpty }
+
   package var body: some View {
     Group {
       if let error = store.$albums.loadError {
         ReadErrorView(error)
       } else if store.albums.isEmpty {
-        EmptyLibrary(isImporting: store.isImporting) { store.send(.sampleTapped) }
+        if isAdding {
+          ScanCard(progress: store.importProgress).frame(maxWidth: 460).padding(20)
+            .transition(.opacity)
+        } else {
+          EmptyLibrary { store.send(.sampleTapped) }.transition(.opacity)
+        }
       } else {
         AlbumGrid(
-          albums: store.albums,
+          albums: store.albums, isAdding: isAdding, importProgress: store.importProgress,
           open: { store.send(.albumTapped($0)) }, delete: { store.send(.deleteTapped($0)) })
       }
     }
+    .animation(.snappy, value: isAdding)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(Palette.surround)
     .navigationTitle("Albums")
     .toolbar {
       ToolbarItem(placement: .primaryAction) {
-        if store.isImporting {
-          ProgressView().accessibilityLabel("Finding photos")
-        } else {
-          PhotosPicker(selection: $pickedPages, maxSelectionCount: 10, matching: .images) {
-            Label("Add pages", systemImage: "plus")
-          }
+        PhotosPicker(selection: $pickedPages, maxSelectionCount: 10, matching: .images) {
+          Label("Add pages", systemImage: "plus")
         }
+        .disabled(isAdding)
       }
     }
     .task(id: pickedPages) { await loadPickedPages() }
@@ -69,7 +76,6 @@ private enum PhotosPickerError: Error {
 }
 
 private struct EmptyLibrary: View {
-  let isImporting: Bool
   let openSample: () -> Void
 
   var body: some View {
@@ -79,24 +85,19 @@ private struct EmptyLibrary: View {
       Text("Add photographed album pages, or look around with two pages from 1908 to 1914.")
         .foregroundStyle(Palette.secondaryText)
     } actions: {
-      Button(action: openSample) {
-        // Both labels stay in place, so the button keeps its size.
-        Text("Open the sample album")
-          .opacity(isImporting ? 0 : 1)
-          .overlay { if isImporting { ProgressView() } }
-      }
-      .buttonStyle(.glassProminent)
-      .controlSize(.large)
-      .tint(Palette.selection)
-      .foregroundStyle(Palette.onSelection)
-      .disabled(isImporting)
-      .accessibilityLabel(isImporting ? "Finding photos" : "Open the sample album")
+      Button("Open the sample album", action: openSample)
+        .buttonStyle(.glassProminent)
+        .controlSize(.large)
+        .tint(Palette.selection)
+        .foregroundStyle(Palette.onSelection)
     }
   }
 }
 
 private struct AlbumGrid: View {
   let albums: [LibraryAlbum]
+  let isAdding: Bool
+  let importProgress: ImportProgress?
   let open: (Album.ID) -> Void
   let delete: (LibraryAlbum) -> Void
 
@@ -105,13 +106,14 @@ private struct AlbumGrid: View {
       LazyVGrid(
         columns: [GridItem(.adaptive(minimum: 300, maximum: 480), spacing: 20)], spacing: 24
       ) {
+        if isAdding { ScanCard(progress: importProgress).transition(.opacity) }
         ForEach(albums) { album in
           Button {
             open(album.id)
           } label: {
             AlbumCard(album: album)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(CardButtonStyle())
           .contextMenu {
             Button("Delete", systemImage: "trash", role: .destructive) { delete(album) }
           }
@@ -120,6 +122,15 @@ private struct AlbumGrid: View {
       }
       .padding(20)
     }
+  }
+}
+
+/// A card gives way a little under the finger.
+private struct CardButtonStyle: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .scaleEffect(configuration.isPressed ? 0.97 : 1)
+      .animation(.snappy(duration: 0.2), value: configuration.isPressed)
   }
 }
 

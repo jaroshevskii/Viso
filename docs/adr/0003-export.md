@@ -18,6 +18,7 @@ One zip with four things:
   field is filled only for an exact day that is agreed, settled or the only one given, because it
   can't say "summer 1908".
 - `pages/`, the stored page files, byte for byte. The GPS position is removed when a page is added.
+  They can be left out. The other files still say which page a photo comes from and who owns it.
 
 The system builds the archive (`NSFileCoordinator` with `.forUploading`), so there is no zip library.
 

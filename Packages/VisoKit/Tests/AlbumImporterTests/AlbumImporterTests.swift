@@ -33,7 +33,7 @@ private struct ScanFailed: Error {}
     try await withDependencies {
       $0.pageScanner.findPrints = { _ in [aroundBill, nowhere] }
     } operation: {
-      _ = try await importer.importSample()
+      _ = try await importer.importSample { _ in }
     }
 
     let album = try #require(try await database.read { db in try Album.fetchOne(db) })
@@ -56,8 +56,8 @@ private struct ScanFailed: Error {}
     try await withDependencies {
       $0.pageScanner.findPrints = { _ in [] }
     } operation: {
-      let first = try await importer.importSample()
-      let second = try await importer.importSample()
+      let first = try await importer.importSample { _ in }
+      let second = try await importer.importSample { _ in }
       #expect(first == second)
     }
     #expect(try await database.read { db in try Album.fetchCount(db) } == 1)
@@ -67,13 +67,38 @@ private struct ScanFailed: Error {}
     let id = try await withDependencies {
       $0.pageScanner.findPrints = { _ in [] }
     } operation: {
-      try await importer.importPages([Data(count: 1), Data(count: 2)])
+      try await importer.importPages([Data(count: 1), Data(count: 2)]) { _ in }
     }
     let pages = try await database.read { db in
       try Page.where { $0.albumID.eq(id) }.order(by: \.position).fetchAll(db)
     }
     #expect(pages.map(\.imageName) == ["photo-1", "photo-2"])
     #expect(pages.map(\.title) == ["Page 1", "Page 2"])
+  }
+
+  @Test func everyPageIsReportedBeforeAndAfterTheSearch() async throws {
+    let print = Quad(x: 0.1, y: 0.1, width: 0.2, height: 0.2)
+    let reports = LockIsolated<[ImportProgress]>([])
+    _ = try await withDependencies {
+      $0.pageScanner.findPrints = { page in
+        page.lastPathComponent == "photo-1" ? [print] : [print, print]
+      }
+    } operation: {
+      try await importer.importPages([Data(count: 1), Data(count: 2)]) { report in
+        reports.withValue { $0.append(report) }
+      }
+    }
+    let first = ImportProgress.ScannedPage(imageName: "photo-1", aspectRatio: 1.5)
+    let second = ImportProgress.ScannedPage(imageName: "photo-2", aspectRatio: 1.5)
+    var (foundFirst, foundSecond) = (first, second)
+    foundFirst.outlines = [print]
+    foundSecond.outlines = [print, print]
+    #expect(
+      reports.value.map(\.pages) == [
+        [], [first], [foundFirst], [foundFirst, second], [foundFirst, foundSecond],
+      ])
+    #expect(reports.value.map(\.photoCount) == [0, 0, 1, 1, 3])
+    #expect(reports.value.allSatisfy { $0.pageCount == 2 })
   }
 
   @Test func twoTapsMakeOneSample() async throws {
@@ -85,8 +110,8 @@ private struct ScanFailed: Error {}
         return []
       }
     } operation: {
-      async let first = importer.importSample()
-      async let second = importer.importSample()
+      async let first = importer.importSample { _ in }
+      async let second = importer.importSample { _ in }
       let ids = try await (first, second)
       #expect(ids.0 == ids.1)
     }
@@ -98,7 +123,7 @@ private struct ScanFailed: Error {}
     try await withDependencies {
       $0.pageScanner.findPrints = { _ in [] }
     } operation: {
-      _ = try await importer.importSample()
+      _ = try await importer.importSample { _ in }
     }
     let prints = try await database.read { db in try Print.fetchAll(db) }
     #expect(prints.map(\.title) == ["Bill"])
@@ -114,7 +139,7 @@ private struct ScanFailed: Error {}
           return []
         }
       } operation: {
-        try await importer.importPages([Data(count: 1), Data(count: 2)])
+        try await importer.importPages([Data(count: 1), Data(count: 2)]) { _ in }
       }
     }
     #expect(error?.pageNumber == 2)

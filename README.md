@@ -15,15 +15,17 @@ different years, the app shows both.
 
 ## What it does
 
-**Finds the photos on a page.** If it misses one, you drag the corners.
+**Finds the photos on a page.** You see each page while it is scanned. If a photo is missed, you drag four corners,
+with a loupe for the spot under your finger.
 
 **Keeps dates as vague as people are.** "Summer 1908" and "around 1911" are stored and drawn as what they are.
 Nobody's version is overwritten. The family can settle on one date, and the others stay.
 
-**Puts everything on a timeline.** A photo in dispute has a band for each person's date.
+**Puts everything on a timeline.** A photo in dispute has a band for each person's date. On iPad, pinch to make the
+years wider.
 
 **Exports a zip that needs no app.** A web page, the cut-out photos, the whole pages without their GPS position,
-and JSON with every memory.
+and JSON with every memory. A filmstrip shows what goes in, and its playhead shows how far the export is.
 
 Everything stays on the device. There is no account and no server.
 
@@ -64,7 +66,7 @@ Three places worth reading:
 
 ## Tests
 
-- 111 package tests on macOS. Reducers run in a `TestStore` against a real in-memory database.
+- 118 package tests on macOS. Reducers run in a `TestStore` against a real in-memory database.
 - Snapshots in light, dark and large text, in iPhone and iPad layouts, on one pinned simulator.
 - One UI test that walks the whole way: open the sample, add a memory, settle a date, export, relaunch.
 

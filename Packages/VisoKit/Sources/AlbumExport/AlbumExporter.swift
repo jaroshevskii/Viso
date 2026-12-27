@@ -12,7 +12,11 @@ import UniformTypeIdentifiers
 /// and a JSON file with every account.
 @DependencyClient
 package struct AlbumExporter: Sendable {
-  package var export: @Sendable (Album.ID) async throws -> ExportedFile
+  package var export:
+    @Sendable (
+      _ id: Album.ID, _ options: ExportOptions,
+      _ report: @escaping @Sendable (ExportProgress) async -> Void
+    ) async throws -> ExportedFile
   /// Removes the archives of a deleted album.
   package var removeArchives: @Sendable (Album.ID) async throws -> Void
 
@@ -23,6 +27,36 @@ package struct AlbumExporter: Sendable {
   }
 
   package static let defaultDirectory = URL.temporaryDirectory.appending(path: "Export")
+}
+
+package struct ExportOptions: Hashable, Sendable {
+  /// The longest side of a cut-out photo, in pixels. A photo is never enlarged.
+  package enum PhotoSize: Int, CaseIterable, Sendable {
+    case full = 6000
+    case small = 2000
+  }
+
+  package var photoSize = PhotoSize.full
+  package var includesPages = true
+
+  package init() {}
+}
+
+/// How far an export has come.
+package struct ExportProgress: Hashable, Sendable {
+  /// The photo being cut out, or `nil` while the archive is packed.
+  package let photo: Print.ID?
+  package let finishedPhotos: Int
+  package let photoCount: Int
+
+  package init(photo: Print.ID?, finishedPhotos: Int, photoCount: Int) {
+    self.photo = photo
+    self.finishedPhotos = finishedPhotos
+    self.photoCount = photoCount
+  }
+
+  /// Packing counts as one more photo, so the bar isn't full before the file exists.
+  package var fraction: Double { Double(finishedPhotos) / Double(photoCount + 1) }
 }
 
 package struct ExportedFile: Hashable, Sendable {
@@ -57,7 +91,9 @@ package enum AlbumExportError: LocalizedError {
 
 extension AlbumExporter: DependencyKey {
   package static let liveValue = AlbumExporter(
-    export: { id in try await write(id, in: defaultDirectory) },
+    export: { id, options, report in
+      try await write(id, options: options, in: defaultDirectory, report: report)
+    },
     removeArchives: { id in try removeAllArchives(in: folder(of: id, in: defaultDirectory)) })
 
   static func folder(of album: Album.ID, in directory: URL) -> URL {
@@ -66,12 +102,15 @@ extension AlbumExporter: DependencyKey {
 
   /// Every export has a folder of its own, because a cancelled one can still be zipping when the
   /// next one starts, and another window may be sharing an earlier archive.
-  static func write(_ id: Album.ID, in directory: URL) async throws -> ExportedFile {
+  static func write(
+    _ id: Album.ID, options: ExportOptions = ExportOptions(), in directory: URL,
+    report: @Sendable (ExportProgress) async -> Void = { _ in }
+  ) async throws -> ExportedFile {
     try removeOldExports(in: directory)
     @Dependency(\.uuid) var uuid
     let ownFolder = folder(of: id, in: directory).appending(path: uuid().uuidString)
     do {
-      return try await writeArchive(id, in: ownFolder)
+      return try await writeArchive(id, options: options, in: ownFolder, report: report)
     } catch {
       if FileManager.default.fileExists(atPath: ownFolder.path) {
         try FileManager.default.removeItem(at: ownFolder)
@@ -96,43 +135,61 @@ extension AlbumExporter: DependencyKey {
     }
   }
 
-  private static func writeArchive(_ id: Album.ID, in directory: URL) async throws -> ExportedFile {
+  private static func writeArchive(
+    _ id: Album.ID, options: ExportOptions, in directory: URL,
+    report: @Sendable (ExportProgress) async -> Void
+  ) async throws -> ExportedFile {
     @Dependency(\.defaultDatabase) var database
     let rows = try await database.read { db in try AlbumRows(id, in: db) }
 
     let files = FileManager.default
     let folder = directory.appending(path: asciiName(rows.album.title) ?? "Album")
-    try files.createDirectory(
-      at: folder.appending(path: "pages"), withIntermediateDirectories: true)
+    if options.includesPages {
+      try files.createDirectory(
+        at: folder.appending(path: "pages"), withIntermediateDirectories: true)
+    }
     try files.createDirectory(
       at: folder.appending(path: "photos"), withIntermediateDirectories: true)
-    try await writeContents(rows, to: folder)
+    try await writeContents(rows, options: options, to: folder, report: report)
+    await report(
+      ExportProgress(
+        photo: nil, finishedPhotos: rows.prints.count, photoCount: rows.prints.count))
     let archive = directory.appending(path: "\(fileName(rows.album.title)).zip")
     try Task.checkCancellation()
     try zip(folder, to: archive)
     try Task.checkCancellation()
     try files.removeItem(at: folder)
     return ExportedFile(
-      url: archive, pageCount: rows.pages.count, photoCount: rows.prints.count,
+      url: archive, pageCount: options.includesPages ? rows.pages.count : 0,
+      photoCount: rows.prints.count,
       accountCount: rows.accounts.values.map(\.count).reduce(0, +),
       byteCount: try archive.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0)
   }
 
-  private static func writeContents(_ rows: AlbumRows, to folder: URL) async throws {
+  private static func writeContents(
+    _ rows: AlbumRows, options: ExportOptions, to folder: URL,
+    report: @Sendable (ExportProgress) async -> Void
+  ) async throws {
     @Dependency(\.pageScanner) var scanner
     @Dependency(\.photoStore) var photoStore
 
-    var pages: [(page: Page, image: String, photos: [PhotoToExport])] = []
+    var pages: [(page: Page, image: String?, photos: [PhotoToExport])] = []
     var number = 0
     for (index, page) in rows.pages.enumerated() {
       let original = photoStore.url(page.imageName)
-      let image = "pages/\(index + 1).\(try fileExtension(of: original))"
-      // The page goes along exactly as it was imported.
-      try FileManager.default.copyItem(at: original, to: folder.appending(path: image))
+      var image: String?
+      if options.includesPages {
+        // The page goes along exactly as it was imported.
+        let name = "pages/\(index + 1).\(try fileExtension(of: original))"
+        try FileManager.default.copyItem(at: original, to: folder.appending(path: name))
+        image = name
+      }
 
       var photos: [PhotoToExport] = []
       for print in rows.prints where print.pageID == page.id {
         try Task.checkCancellation()
+        await report(
+          ExportProgress(photo: print.id, finishedPhotos: number, photoCount: rows.prints.count))
         number += 1
         let name = [String(format: "%02d", number), asciiName(print.title)].compactMap(\.self)
           .joined(separator: " ")
@@ -140,7 +197,8 @@ extension AlbumExporter: DependencyKey {
           page: page, print: print, accounts: rows.accounts[print.id] ?? [],
           image: "photos/\(name).jpg")
         photos.append(photo)
-        let cutOut = try await scanner.straighten(original, print.outline, 6000)
+        let cutOut = try await scanner.straighten(
+          original, print.outline, options.photoSize.rawValue)
         try PhotoFile(photo).write(cutOut, to: folder.appending(path: photo.image))
       }
       pages.append((page, image, photos))

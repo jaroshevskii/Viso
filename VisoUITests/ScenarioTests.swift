@@ -36,7 +36,11 @@ nonisolated final class ScenarioTests: XCTestCase {
 
     app.navigationBars.buttons["Sample album"].firstMatch.tap()
     app.buttons["Export album"].tap()
-    // Nine photos are cut out of the full pages.
+    // The window first shows what goes into the archive.
+    let export = app.buttons["Export"]
+    XCTAssertTrue(export.waitForExistence(timeout: 5))
+    export.tap()
+    // Eight or nine photos are cut out of the full pages.
     XCTAssertTrue(app.buttons["Share"].waitForExistence(timeout: 60))
     XCTAssertTrue(app.staticTexts["Sample album.zip"].exists)
     app.buttons["Close"].tap()

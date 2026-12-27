@@ -1,11 +1,14 @@
 import ComposableArchitecture
 import DesignSystem
+import Persistence
 import PhotoViews
 import SwiftUI
 import VisoCore
 
 package struct OutlineView: View {
   @Bindable private var store: StoreOf<OutlineFeature>
+  /// The corner under the finger.
+  @State private var held: Quad.Corner?
 
   package init(store: StoreOf<OutlineFeature>) {
     self.store = store
@@ -19,15 +22,22 @@ package struct OutlineView: View {
         .multilineTextAlignment(.center)
         .padding(12)
       PageCanvas(store.page, region: store.region) { geometry in
+        Surroundings(outline: store.outline, geometry: geometry)
         Outline(outline: store.outline, geometry: geometry)
         ForEach(Quad.Corner.allCases, id: \.self) { corner in
-          CornerHandle(corner: corner, position: store.outline[corner], geometry: geometry) {
+          CornerHandle(
+            corner: corner, position: store.outline[corner], geometry: geometry, held: $held
+          ) {
             store.send(.cornerMoved(corner, to: $0))
           } release: {
             store.send(.cornerReleased, animation: .default)
           }
         }
+        if let held {
+          Loupe(page: store.page, outline: store.outline, corner: held, geometry: geometry)
+        }
       }
+      .sensoryFeedback(.impact(weight: .light), trigger: held)
       .padding(.horizontal, 12)
       HStack {
         Button("Cancel") { store.send(.cancelTapped) }.buttonStyle(.glass)
@@ -43,6 +53,81 @@ package struct OutlineView: View {
     .background(Palette.surround)
     .alert($store.scope(\.alert, action: \.alert))
   }
+}
+
+/// Darkens what won't be part of the photo.
+private struct Surroundings: View {
+  let outline: Quad
+  let geometry: PageGeometry
+
+  var body: some View {
+    Path { path in
+      path.addRect(geometry.pageFrame)
+      path.addLines(outline.corners.map(geometry.viewPoint))
+      path.closeSubpath()
+    }
+    .fill(.black.opacity(0.25), style: FillStyle(eoFill: true))
+    .allowsHitTesting(false)
+    .accessibilityHidden(true)
+  }
+}
+
+/// Shows the corner the finger covers, larger and next to it.
+private struct Loupe: View {
+  let page: Page
+  let outline: Quad
+  let corner: Quad.Corner
+  let geometry: PageGeometry
+
+  private static let size = 124.0
+  private static let zoom = 2.5
+
+  var body: some View {
+    GeometryReader { canvas in
+      glass
+        .offset(
+          x: min(max(center.x - Self.size / 2, 4), max(4, canvas.size.width - Self.size - 4)),
+          y: center.y + distance)
+    }
+    .allowsHitTesting(false)
+    .accessibilityHidden(true)
+  }
+
+  private var glass: some View {
+    let frame = geometry.pageFrame
+    let middle = Self.size / 2
+    return ZStack(alignment: .topLeading) {
+      Rectangle().fill(Palette.surround)
+      PhotoView(Photo(imageName: page.imageName, size: .screen))
+        .frame(width: frame.width * Self.zoom, height: frame.height * Self.zoom)
+        .offset(
+          x: middle - (center.x - frame.minX) * Self.zoom,
+          y: middle - (center.y - frame.minY) * Self.zoom)
+      Path { path in
+        path.addLines(enlargedCorners)
+        path.closeSubpath()
+      }
+      .stroke(Palette.selection, lineWidth: 2)
+    }
+    .frame(width: Self.size, height: Self.size, alignment: .topLeading)
+    .clipShape(.circle)
+    .overlay { Circle().strokeBorder(.white, lineWidth: 3) }
+    .shadow(color: .black.opacity(0.4), radius: 8, y: 3)
+  }
+
+  private var center: CGPoint { geometry.viewPoint(outline[corner]) }
+
+  private var enlargedCorners: [CGPoint] {
+    outline.corners.map { corner in
+      let point = geometry.viewPoint(corner)
+      return CGPoint(
+        x: Self.size / 2 + (point.x - center.x) * Self.zoom,
+        y: Self.size / 2 + (point.y - center.y) * Self.zoom)
+    }
+  }
+
+  /// Above the finger, or below it where there is no room.
+  private var distance: Double { center.y > Self.size + 40 ? -Self.size - 34 : 34 }
 }
 
 private struct Outline: View {
@@ -67,6 +152,7 @@ private struct CornerHandle: View {
   let corner: Quad.Corner
   let position: Quad.Point
   let geometry: PageGeometry
+  @Binding var held: Quad.Corner?
   let move: (Quad.Point) -> Void
   let release: () -> Void
 
@@ -90,6 +176,7 @@ private struct CornerHandle: View {
         DragGesture(minimumDistance: 0, coordinateSpace: .global)
           .updating($start) { _, start, _ in start = start ?? center }
           .onChanged { drag in
+            held = corner
             let from = start ?? center
             move(
               geometry.pagePoint(
@@ -97,6 +184,8 @@ private struct CornerHandle: View {
           }
           .onEnded { _ in release() }
       )
+      // The system can end a drag without a word, for example for a call.
+      .onChange(of: start == nil) { _, isOver in if isOver, held == corner { held = nil } }
       .accessibilityElement()
       .accessibilityLabel(corner.label)
       .accessibilityValue(
