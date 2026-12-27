@@ -4,11 +4,10 @@ import SwiftUI
 
 @main
 struct VisoApp: App {
-  private let store = Store(initialState: AppFeature.State()) { AppFeature() }
+  // Unit tests run inside the app and bring their own screens and data.
+  private let root = isTesting ? nil : LaunchView()
 
   var body: some Scene {
-    WindowGroup {
-      AppView(store: store)
-    }
+    WindowGroup { root }
   }
 }

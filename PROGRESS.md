@@ -7,16 +7,19 @@ Updated 27 December 2026. A new session should read this file, `PLAN.md` and `CL
 - [#3](https://github.com/jaroshevskii/Viso/pull/3): the original app builds with Xcode 27.2; first CI job; honest README.
 - [#4](https://github.com/jaroshevskii/Viso/pull/4): `VisoCore` with uncertain dates; lint and package tests in CI.
 - [#5](https://github.com/jaroshevskii/Viso/pull/5): plan, progress, `CLAUDE.md`.
+- [#6](https://github.com/jaroshevskii/Viso/pull/6): app skeleton: `AppFeature`, `DesignSystem`, snapshot tests on a pinned simulator. The first version of the app is gone.
 
 ## In review
 
-- [#6](https://github.com/jaroshevskii/Viso/pull/6): app skeleton: `AppFeature`, `DesignSystem`, snapshot tests on a pinned simulator. The first version of the app is gone.
-- `PageScanner`, `Persistence` and `SampleAlbum`.
+- [#7](https://github.com/jaroshevskii/Viso/pull/7): `PageScanner`, `Persistence`, `SampleAlbum`.
+- [#8](https://github.com/jaroshevskii/Viso/pull/8): `AlbumImporter`, dates in words, `Timeline`, `PhotoViews`.
+- Screens: library, album page with outlines, corners moved by hand, one photo with everyone's memories, timeline.
 
 ## Next
 
-1. Screens: page with corners moved by hand, two accounts, timeline, export. One UI test for the whole scenario.
+1. Export as a zip with a web page, the photos and a JSON file. One UI test for the whole scenario.
 2. README with screenshots, demo video.
+3. A page that can't be read stops the whole import. Let the other pages through and retry the bad one, as `PLAN.md` says.
 
 Not now: sync, glare removal, dictation, Mac.
 

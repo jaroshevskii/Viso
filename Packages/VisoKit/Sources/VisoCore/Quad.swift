@@ -72,6 +72,17 @@ package struct Quad: Hashable, Codable, Sendable {
     } / 2
   }
 
+  /// The straightened print's width divided by its height, from the lengths of the sides.
+  package func aspectRatio(onPage pageAspectRatio: Double) -> Double {
+    func length(_ from: Corner, _ to: Corner) -> Double {
+      let x = (self[to].x - self[from].x) * pageAspectRatio
+      let y = self[to].y - self[from].y
+      return (x * x + y * y).squareRoot()
+    }
+    return (length(.topLeft, .topRight) + length(.bottomLeft, .bottomRight))
+      / (length(.topLeft, .bottomLeft) + length(.topRight, .bottomRight))
+  }
+
   /// Whether a point lies inside a convex outline.
   package func contains(_ point: Point) -> Bool {
     corners.indices.allSatisfy { index in

@@ -1,7 +1,16 @@
+import AlbumImporter
 import ComposableArchitecture
+import Foundation
+import PageScanner
+import Persistence
+import PhotoViews
+import PrintFeature
+import SQLiteData
+import SampleAlbum
 import SnapshotTesting
 import SwiftUI
 import Testing
+import VisoCore
 
 @testable import AppFeature
 
@@ -10,7 +19,115 @@ import Testing
 @Suite(.serialized) struct AppSnapshotTests {
   @Test(arguments: [Look.light, .dark, .largeText])
   func emptyLibrary(look: Look) async throws {
-    try await assertScreen(
-      AppView(store: Store(initialState: AppFeature.State()) { AppFeature() }), look: look)
+    let database = try DatabaseQueue.inMemory()
+    try await withDependencies {
+      $0.defaultDatabase = database
+      $0.photoLoader = .testValue
+    } operation: {
+      try await assertScreen(appView(), look: look)
+    }
+  }
+
+  @Test(arguments: [Look.light, .dark, .largeText])
+  func album(look: Look) async throws {
+    try await withSampleAlbum { album in
+      try await assertScreen(appView(album: album), look: look)
+    }
+  }
+
+  @Test(arguments: [Look.light, .dark, .largeText])
+  func photoWithTwoDates(look: Look) async throws {
+    try await withSampleAlbum { album in
+      try await assertScreen(appView(album: album, print: "Bill"), look: look)
+    }
+  }
+
+  @Test(arguments: [Look.light, .dark])
+  func wideAlbum(look: Look) async throws {
+    try await withSampleAlbum { album in
+      var state = AlbumFeature.State(albumID: album)
+      state.print = PrintFeature.State(printID: try printID("Bill"))
+      let store = Store(initialState: state) { AlbumFeature() }
+      @Dependency(\.photoLoader) var photoLoader
+      // An iPhone in portrait calls every window narrow, so the wide layout is asked for by name.
+      let view = NavigationStack {
+        AlbumView(store: store).environment(\.horizontalSizeClass, .regular)
+      }
+      .environment(\.photoLoader, photoLoader)
+      try await assertScreen(view, look: look, size: CGSize(width: 1210, height: 834))
+    }
+  }
+
+  private func appView(album: Album.ID? = nil, print title: String? = nil) throws -> some View {
+    var state = AppFeature.State()
+    state.album = album.map { AlbumFeature.State(albumID: $0) }
+    if let title { state.album?.print = PrintFeature.State(printID: try printID(title)) }
+    return AppView(store: Store(initialState: state) { AppFeature() })
+  }
+
+  private func printID(_ title: String) throws -> Print.ID {
+    @Dependency(\.defaultDatabase) var database
+    let print = try database.read { db in try Print.where { $0.title.eq(title) }.fetchOne(db) }
+    return try #require(print).id
+  }
+
+  /// Runs a test with the real sample album. Only the detector is replaced, because its result may
+  /// change with the system.
+  private func withSampleAlbum(_ test: (Album.ID) async throws -> Void) async throws {
+    let files = URL.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: files) }
+    let database = try DatabaseQueue.inMemory()
+    try await withDependencies {
+      $0.date.now = Date(timeIntervalSince1970: 0)
+      $0.defaultDatabase = database
+      $0.uuid = .incrementing
+      $0.photoStore = .files(in: files)
+      $0.pageScanner = .liveValue
+      let pages = LockIsolated(outlines)
+      $0.pageScanner.findPrints = { _ in pages.withValue { $0.removeFirst() } }
+    } operation: {
+      let album = try await AlbumImporter.liveValue.importSample()
+      let loader = PhotoLoader.liveValue
+      // Every image is in memory before the screen appears, so a slow machine can't miss one.
+      let pages = try await database.read { db in try Page.fetchAll(db) }
+      let prints = try await database.read { db in try Print.fetchAll(db) }
+      for page in pages {
+        _ = try await loader.image(Photo(imageName: page.imageName, size: .screen))
+        for print in prints where print.pageID == page.id {
+          for size in [Photo.Size.thumbnail, .screen] {
+            _ = try await loader.image(
+              Photo(imageName: page.imageName, outline: print.outline, size: size))
+          }
+        }
+      }
+      try await withDependencies {
+        $0.photoLoader = loader
+      } operation: {
+        try await test(album)
+      }
+    }
+  }
+}
+
+/// Corners on the two sample pages, in pixels of a page 1,500 wide.
+nonisolated private let outlines: [[Quad]] = [
+  page(
+    height: 1041,
+    [125, 78, 389, 79, 391, 550, 126, 552], [498, 218, 960, 222, 959, 463, 495, 457],
+    [1098, 121, 1375, 124, 1371, 465, 1093, 461], [315, 621, 622, 617, 625, 875, 318, 878],
+    [795, 584, 1329, 586, 1327, 881, 795, 874]),
+  page(
+    height: 1041,
+    [87, 76, 862, 71, 870, 524, 88, 534], [1058, 75, 1280, 76, 1267, 513, 1059, 509],
+    [193, 648, 654, 639, 661, 992, 200, 971], [894, 581, 1360, 580, 1362, 980, 898, 982]),
+]
+
+nonisolated private func page(height: Double, _ outlines: [Double]...) -> [Quad] {
+  outlines.map { numbers in
+    func point(_ index: Int) -> Quad.Point {
+      .init(x: numbers[index * 2] / 1500, y: numbers[index * 2 + 1] / height)
+    }
+    return Quad(
+      topLeft: point(0), topRight: point(1), bottomRight: point(2), bottomLeft: point(3))
   }
 }

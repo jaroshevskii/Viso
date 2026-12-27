@@ -13,11 +13,17 @@ nonisolated enum Look: String, CustomTestStringConvertible {
 /// Compares a full screen with its recorded image.
 ///
 /// The view is shown in a window of the running app, because glass renders nowhere else.
+///
+/// - Parameter size: A wide window, such as on iPad. The default is the simulator's screen.
 func assertScreen(
-  _ view: some View, look: Look, fileID: StaticString = #fileID, file: StaticString = #filePath,
+  _ view: some View, look: Look, size: CGSize? = nil, fileID: StaticString = #fileID,
+  file: StaticString = #filePath,
   testName: String = #function, line: UInt = #line, column: UInt = #column
 ) async throws {
   let window = UIWindow(windowScene: try await activeScene())
+  if let size {
+    window.frame = CGRect(origin: .zero, size: size)
+  }
   window.overrideUserInterfaceStyle = look == .dark ? .dark : .light
   // The simulator's own settings must not change the image.
   window.traitOverrides.preferredContentSizeCategory =
@@ -29,7 +35,10 @@ func assertScreen(
   // Glass and symbols finish drawing a few frames after the first layout.
   try await Task.sleep(for: .milliseconds(500))
 
-  let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+  // One pixel per point. At three, the photos made each reference image up to 10 MB.
+  let format = UIGraphicsImageRendererFormat()
+  format.scale = 1
+  let image = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
     #expect(window.drawHierarchy(in: window.bounds, afterScreenUpdates: true))
   }
   assertSnapshot(

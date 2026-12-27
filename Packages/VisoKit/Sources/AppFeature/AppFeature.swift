@@ -1,17 +1,35 @@
 import ComposableArchitecture
+import LibraryFeature
+import Persistence
 
 @Reducer
-public struct AppFeature: Sendable {
+struct AppFeature: Sendable {
   @ObservableState
-  public struct State: Equatable {
+  struct State: Equatable {
+    @Presents var album: AlbumFeature.State?
+    var library = LibraryFeature.State()
+
     public init() {}
   }
 
-  public enum Action {}
+  enum Action {
+    case album(PresentationAction<AlbumFeature.Action>)
+    case library(LibraryFeature.Action)
+  }
 
-  public init() {}
+  init() {}
 
-  public var body: some ReducerOf<Self> {
-    EmptyReducer()
+  var body: some ReducerOf<Self> {
+    Scope(\.library, action: \.library) { LibraryFeature() }
+    Reduce { state, action in
+      switch action {
+      case .library(.delegate(.open(let id))):
+        state.album = AlbumFeature.State(albumID: id)
+        return .none
+      case .album, .library:
+        return .none
+      }
+    }
+    .ifLet(\.$album, action: \.album) { AlbumFeature() }
   }
 }

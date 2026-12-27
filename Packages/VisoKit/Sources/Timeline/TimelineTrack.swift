@@ -7,7 +7,7 @@ package struct TimelineTrack: View {
   private let items: [TimelineItem]
   private let selection: TimelineItem.ID?
   private let select: (TimelineItem.ID) -> Void
-  @ScaledMetric(relativeTo: .caption) private var rowHeight = 40.0
+  @ScaledMetric(relativeTo: .caption) private var rowHeight = 32.0
 
   package init(
     _ items: [TimelineItem], selection: TimelineItem.ID?,
@@ -46,13 +46,12 @@ package struct TimelineTrack: View {
             }
             .frame(
               width: width, height: Double(lanes.count) * rowHeight, alignment: .topLeading)
-            if !undated.isEmpty {
-              UndatedRow(
-                items: undated, height: rowHeight - 4, selection: selection, select: select)
-            }
           }
         }
         .scrollBounceBehavior(.basedOnSize)
+        if !undated.isEmpty {
+          UndatedRow(items: undated, height: rowHeight - 4, selection: selection, select: select)
+        }
       }
       .background(alignment: .topLeading) { YearLines(axis: axis) }
     }

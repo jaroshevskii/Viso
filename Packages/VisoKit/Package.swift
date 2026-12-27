@@ -4,6 +4,11 @@ import PackageDescription
 let composableArchitecture = Target.Dependency.product(
   name: "ComposableArchitecture", package: "swift-composable-architecture")
 
+let sqliteData = Target.Dependency.product(name: "SQLiteData", package: "sqlite-data")
+
+let testSupport = Target.Dependency.product(
+  name: "DependenciesTestSupport", package: "swift-dependencies")
+
 let dependencies: [Target.Dependency] = [
   .product(name: "Dependencies", package: "swift-dependencies"),
   .product(name: "DependenciesMacros", package: "swift-dependencies"),
@@ -33,7 +38,7 @@ let package = Package(
 
     .target(
       name: "Persistence",
-      dependencies: ["VisoCore", .product(name: "SQLiteData", package: "sqlite-data")]
+      dependencies: ["VisoCore", sqliteData]
         + dependencies),
     .testTarget(name: "PersistenceTests", dependencies: ["Persistence"]),
 
@@ -45,7 +50,7 @@ let package = Package(
     .testTarget(
       name: "AlbumImporterTests",
       dependencies: [
-        "AlbumImporter", .product(name: "DependenciesTestSupport", package: "swift-dependencies"),
+        "AlbumImporter", testSupport,
       ]),
 
     .target(name: "DesignSystem"),
@@ -60,7 +65,33 @@ let package = Package(
     .testTarget(name: "PhotoViewsTests", dependencies: ["PhotoViews"]),
     .testTarget(name: "TimelineTests", dependencies: ["Timeline"]),
 
-    .target(name: "AppFeature", dependencies: ["DesignSystem", composableArchitecture]),
+    .target(
+      name: "LibraryFeature",
+      dependencies: [
+        "AlbumImporter", "DesignSystem", "Persistence", "PhotoViews", composableArchitecture,
+        sqliteData,
+      ]),
+    .testTarget(name: "LibraryFeatureTests", dependencies: ["LibraryFeature", testSupport]),
+
+    .target(
+      name: "OutlineFeature",
+      dependencies: [
+        "DesignSystem", "Persistence", "PhotoViews", "VisoCore", composableArchitecture, sqliteData,
+      ]),
+    .testTarget(name: "OutlineFeatureTests", dependencies: ["OutlineFeature", testSupport]),
+
+    .target(
+      name: "PrintFeature",
+      dependencies: [
+        "DesignSystem", "Persistence", "PhotoViews", "Timeline", "VisoCore", composableArchitecture,
+        sqliteData,
+      ]),
+    .testTarget(name: "PrintFeatureTests", dependencies: ["PrintFeature", testSupport]),
+
+    .target(
+      name: "AppFeature",
+      dependencies: ["LibraryFeature", "OutlineFeature", "PrintFeature", composableArchitecture]),
+    .testTarget(name: "AppFeatureTests", dependencies: ["AppFeature", testSupport]),
   ],
   swiftLanguageModes: [.v6]
 )
