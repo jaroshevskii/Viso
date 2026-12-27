@@ -44,7 +44,7 @@ struct AlbumView: View {
     .toolbarTitleMenu { Button("Rename", systemImage: "pencil") { store.send(.renameTapped) } }
     .alert("Name this album", isPresented: $store.isRenaming) {
       TextField("Name", text: $store.title)
-      Button("Save") { store.send(.renameConfirmed) }
+      Button("Save") { store.send(.renameConfirmed) }.disabled(!store.canRename)
       Button("Cancel", role: .cancel) {}
     }
     .alert($store.scope(\.alert, action: \.alert))

@@ -52,10 +52,20 @@ import VisoCore
     try await assertWideAlbum(look: .dark, size: CGSize(width: 834, height: 1210))
   }
 
+  /// Years nobody named must not show up on the timeline.
+  @Test func wideAlbumWithoutDates() async throws {
+    try await assertWideAlbum(look: .light, size: CGSize(width: 1210, height: 834)) {
+      @Dependency(\.defaultDatabase) var database
+      try await database.write { db in try Account.delete().execute(db) }
+    }
+  }
+
   private func assertWideAlbum(
-    look: Look, size: CGSize, testName: String = #function
+    look: Look, size: CGSize, testName: String = #function,
+    prepare: () async throws -> Void = {}
   ) async throws {
     try await withSampleAlbum { album in
+      try await prepare()
       var state = AlbumFeature.State(albumID: album)
       state.print = PrintFeature.State(printID: try printID("Bill"))
       let store = Store(initialState: state) { AlbumFeature() }

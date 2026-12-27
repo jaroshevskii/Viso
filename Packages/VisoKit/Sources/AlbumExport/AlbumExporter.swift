@@ -13,6 +13,16 @@ import UniformTypeIdentifiers
 @DependencyClient
 package struct AlbumExporter: Sendable {
   package var export: @Sendable (Album.ID) async throws -> ExportedFile
+  /// Removes the archives of a deleted album.
+  package var removeArchives: @Sendable (Album.ID) async throws -> Void
+
+  /// Removes every archive. Meant for the start of the app, when nothing is being shared.
+  package static func removeAllArchives(in directory: URL = defaultDirectory) throws {
+    guard FileManager.default.fileExists(atPath: directory.path) else { return }
+    try FileManager.default.removeItem(at: directory)
+  }
+
+  package static let defaultDirectory = URL.temporaryDirectory.appending(path: "Export")
 }
 
 package struct ExportedFile: Hashable, Sendable {
@@ -47,16 +57,19 @@ package enum AlbumExportError: LocalizedError {
 
 extension AlbumExporter: DependencyKey {
   package static let liveValue = AlbumExporter(
-    export: { id in
-      try await write(id, in: .temporaryDirectory.appending(path: "Export"))
-    })
+    export: { id in try await write(id, in: defaultDirectory) },
+    removeArchives: { id in try removeAllArchives(in: folder(of: id, in: defaultDirectory)) })
+
+  static func folder(of album: Album.ID, in directory: URL) -> URL {
+    directory.appending(path: album.uuidString)
+  }
 
   /// Every export has a folder of its own, because a cancelled one can still be zipping when the
   /// next one starts, and another window may be sharing an earlier archive.
   static func write(_ id: Album.ID, in directory: URL) async throws -> ExportedFile {
     try removeOldExports(in: directory)
     @Dependency(\.uuid) var uuid
-    let ownFolder = directory.appending(path: uuid().uuidString)
+    let ownFolder = folder(of: id, in: directory).appending(path: uuid().uuidString)
     do {
       return try await writeArchive(id, in: ownFolder)
     } catch {
@@ -67,16 +80,19 @@ extension AlbumExporter: DependencyKey {
     }
   }
 
-  /// An archive holds a family's memories, so it doesn't stay around long after it was shared.
+  /// An archive holds a family's memories, so it doesn't pile up. The rest goes when the album is
+  /// deleted or the app starts.
   private static func removeOldExports(in directory: URL) throws {
     @Dependency(\.date.now) var now
     let files = FileManager.default
     guard files.fileExists(atPath: directory.path) else { return }
-    for export in try files.contentsOfDirectory(
-      at: directory, includingPropertiesForKeys: [.creationDateKey])
-    {
-      let created = try export.resourceValues(forKeys: [.creationDateKey]).creationDate
-      if let created, now.timeIntervalSince(created) > 3600 { try files.removeItem(at: export) }
+    for album in try files.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) {
+      for export in try files.contentsOfDirectory(
+        at: album, includingPropertiesForKeys: [.creationDateKey])
+      {
+        let created = try export.resourceValues(forKeys: [.creationDateKey]).creationDate
+        if let created, now.timeIntervalSince(created) > 3600 { try files.removeItem(at: export) }
+      }
     }
   }
 

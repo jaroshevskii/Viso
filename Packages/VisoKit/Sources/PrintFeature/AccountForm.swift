@@ -157,9 +157,10 @@ private struct DateSection: View {
 }
 
 extension DateEntry {
-  fileprivate var yearText: String {
+  var yearText: String {
     get { year.map(String.init) ?? "" }
-    set { year = Int(newValue.filter(\.isWholeNumber).prefix(4)) }
+    // Any script's digits count, because an Arabic keyboard types its own.
+    set { year = Int(newValue.compactMap(\.wholeNumberValue).prefix(4).map(String.init).joined()) }
   }
 }
 

@@ -64,7 +64,7 @@ Three places worth reading:
 
 ## Tests
 
-- 109 package tests on macOS. Reducers run in a `TestStore` against a real in-memory database.
+- 111 package tests on macOS. Reducers run in a `TestStore` against a real in-memory database.
 - Snapshots in light, dark and large text, in iPhone and iPad layouts, on one pinned simulator.
 - One UI test that walks the whole way: open the sample, add a memory, settle a date, export, relaunch.
 
