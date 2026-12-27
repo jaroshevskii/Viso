@@ -33,7 +33,11 @@ actor Straightener {
     let scaled = flat.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
     // The outermost pixels mix with the transparent surroundings.
     let bounds = scaled.extent.insetBy(dx: 1, dy: 1).integral.intersection(scaled.extent)
-    guard let result = context.createCGImage(scaled, from: bounds) else {
+    guard
+      let result = context.createCGImage(
+        scaled, from: bounds, format: .RGBA8,
+        colorSpace: image.colorSpace?.model == .rgb ? image.colorSpace : nil)
+    else {
       throw PageScannerError.unusableOutline
     }
     return result

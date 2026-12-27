@@ -83,6 +83,16 @@ import VisoCore
     }
   }
 
+  @Test func appDatabaseIsReadyToUse() throws {
+    let database = try appDatabase()
+    try database.write { [album] db in try Album.insert { album }.execute(db) }
+    #expect(throws: (any Error).self, "A page needs an album that exists") {
+      try database.write { db in
+        try Page.insert { Page(id: UUID(8), albumID: UUID(9), imageName: "page") }.execute(db)
+      }
+    }
+  }
+
   @Test func dataSurvivesReopeningTheFile() throws {
     let file = URL.temporaryDirectory.appending(path: "\(UUID()).sqlite")
     defer { try? FileManager.default.removeItem(at: file) }
