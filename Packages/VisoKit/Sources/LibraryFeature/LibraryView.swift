@@ -15,7 +15,9 @@ package struct LibraryView: View {
 
   package var body: some View {
     Group {
-      if store.albums.isEmpty {
+      if let error = store.$albums.loadError {
+        ReadErrorView(error)
+      } else if store.albums.isEmpty {
         EmptyLibrary(isImporting: store.isImporting) { store.send(.sampleTapped) }
       } else {
         AlbumGrid(

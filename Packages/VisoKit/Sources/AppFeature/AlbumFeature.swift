@@ -73,6 +73,7 @@ struct AlbumFeature: Sendable {
         return .none
 
       case .print(.presented(.delegate(.deleted))):
+        if state.outline?.printID == state.print?.printID { state.outline = nil }
         state.print = nil
         return .none
 

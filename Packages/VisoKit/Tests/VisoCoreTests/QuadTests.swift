@@ -36,4 +36,9 @@ import VisoCore
     #expect(!Quad(x: 0.5, y: 0.5, width: 0.001, height: 0.001).isUsable)
     #expect(print.isUsable)
   }
+
+  @Test func shapeDependsOnThePage() {
+    // Half the width and half the height of a page twice as wide as it is high.
+    #expect(Quad(x: 0.1, y: 0.1, width: 0.5, height: 0.5).aspectRatio(onPage: 2) == 2)
+  }
 }

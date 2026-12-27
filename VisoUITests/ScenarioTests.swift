@@ -20,8 +20,13 @@ nonisolated final class ScenarioTests: XCTestCase {
     XCTAssertTrue(name.waitForExistence(timeout: 5))
     name.tap()
     name.typeText("Olha")
+    app.switches["They named a date"].switches.firstMatch.tap()
+    let year = app.textFields["Such as 1914"]
+    year.tap()
+    year.typeText("1911")
+    // The year must count although its field still has the focus.
     app.navigationBars["New memory"].buttons["Save"].tap()
-    XCTAssertTrue(account(of: "Olha", in: app).waitForExistence(timeout: 5))
+    XCTAssertTrue(app.staticTexts["1911, Olha"].waitForExistence(timeout: 5))
 
     // The family settles on George's date.
     app.buttons["Settle date"].tap()

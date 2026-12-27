@@ -18,7 +18,9 @@ struct AlbumView: View {
 
   var body: some View {
     Group {
-      if isCompact {
+      if let error = store.$contents.loadError {
+        ReadErrorView(error).background(Palette.surround)
+      } else if isCompact {
         CompactAlbum(store: store)
       } else {
         WideAlbum(store: store)
@@ -59,18 +61,30 @@ private struct WideAlbum: View {
   let store: StoreOf<AlbumFeature>
   @State private var size = CGSize.zero
 
+  /// Going to another photo would throw away the moved corners. Save and Cancel are the ways out.
+  private var isEditing: Bool { store.outline != nil }
+
   var body: some View {
     // One-point gaps let the separator color show through as lines.
     VStack(spacing: 1) {
       HStack(spacing: 1) {
         if size.width >= 1000 {
-          PageColumn(store: store).frame(width: 200)
+          PageColumn(store: store).frame(width: 200).disabled(isEditing)
         }
         Group {
           if let store = store.scope(\.outline, action: \.outline.presented) {
             OutlineView(store: store)
           } else {
-            PageViewer(store: store).padding(20).background(Palette.surround)
+            VStack(spacing: 0) {
+              PageViewer(store: store).padding(20)
+              if size.width < 1000 {
+                PageStrip(store: store) {
+                  Credits(contents: store.contents, page: store.page).frame(width: 260)
+                }
+                .padding(.bottom, 16)
+              }
+            }
+            .background(Palette.surround)
           }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -93,6 +107,7 @@ private struct WideAlbum: View {
       .padding(.top, 8)
       .padding(.horizontal, 16)
       .frame(height: min(max(size.height * 0.28, 180), 276))
+      .disabled(isEditing)
       .background(Palette.pane)
     }
     .background(Palette.separator)
@@ -124,6 +139,28 @@ private struct PageColumn: View {
   }
 }
 
+private struct PageStrip<Trailing: View>: View {
+  let store: StoreOf<AlbumFeature>
+  @ViewBuilder let trailing: Trailing
+
+  var body: some View {
+    ScrollView(.horizontal) {
+      HStack(alignment: .top, spacing: 12) {
+        ForEach(store.contents.pages) { page in
+          PageButton(page: page, isSelected: page.id == store.page?.id) {
+            store.send(.pageTapped(page.id))
+          }
+          .frame(width: 132)
+        }
+        trailing
+      }
+      .padding(.horizontal, 18)
+    }
+    .scrollIndicators(.hidden)
+    .fixedSize(horizontal: false, vertical: true)
+  }
+}
+
 // MARK: - Compact
 
 private struct CompactAlbum: View {
@@ -137,18 +174,7 @@ private struct CompactAlbum: View {
             .aspectRatio(page.aspectRatio, contentMode: .fit)
         }
         if store.contents.pages.count > 1 {
-          ScrollView(.horizontal) {
-            HStack(alignment: .top, spacing: 12) {
-              ForEach(store.contents.pages) { page in
-                PageButton(page: page, isSelected: page.id == store.page?.id) {
-                  store.send(.pageTapped(page.id))
-                }
-                .frame(width: 132)
-              }
-            }
-            .padding(.horizontal, 18)
-          }
-          .scrollIndicators(.hidden)
+          PageStrip(store: store) {}
         }
         VStack(alignment: .leading, spacing: 4) {
           Text("Timeline").font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
