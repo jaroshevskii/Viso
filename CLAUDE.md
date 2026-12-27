@@ -7,7 +7,8 @@ Turns pages of old photo albums into separate, sourced photos with uncertain dat
 
 - `make test-package`: package tests on macOS
 - `make lint`, `make format`: `swift format` from Xcode
-- `make build`: the app for the iOS Simulator
+- `make test-app`: the app and its snapshot tests, iPhone 17 simulator, iOS 27.2
+- `make record-snapshots`: new reference images; look at each one
 
 CI runs the same commands with Xcode 27.2.
 

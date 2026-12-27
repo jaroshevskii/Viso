@@ -7,17 +7,35 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		C0DE00000000000000000001 /* AppFeature in Frameworks */ = {isa = PBXBuildFile; productRef = C0DE00000000000000000002 /* AppFeature */; };
+		C0DE00000000000000000003 /* SnapshotTesting in Frameworks */ = {isa = PBXBuildFile; productRef = C0DE00000000000000000004 /* SnapshotTesting */; };
 		BBD171E32DFA397600DC94D6 /* ComposableArchitecture in Frameworks */ = {isa = PBXBuildFile; productRef = BBD171E22DFA397600DC94D6 /* ComposableArchitecture */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		C0DE00000000000000000010 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BBFCA2952DFA202E006053C8 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BBFCA29C2DFA202E006053C8;
+			remoteInfo = Viso;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		BBFCA29D2DFA202E006053C8 /* Viso.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Viso.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C0DE00000000000000000011 /* VisoTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = VisoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		BBFCA29F2DFA202E006053C8 /* Viso */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Viso;
+			sourceTree = "<group>";
+		};
+		C0DE00000000000000000012 /* VisoTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = VisoTests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -28,6 +46,15 @@
 			buildActionMask = 2147483647;
 			files = (
 				BBD171E32DFA397600DC94D6 /* ComposableArchitecture in Frameworks */,
+				C0DE00000000000000000001 /* AppFeature in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0DE00000000000000000013 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C0DE00000000000000000003 /* SnapshotTesting in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -38,6 +65,7 @@
 			isa = PBXGroup;
 			children = (
 				BBFCA29F2DFA202E006053C8 /* Viso */,
+				C0DE00000000000000000012 /* VisoTests */,
 				BBFCA29E2DFA202E006053C8 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -46,6 +74,7 @@
 			isa = PBXGroup;
 			children = (
 				BBFCA29D2DFA202E006053C8 /* Viso.app */,
+				C0DE00000000000000000011 /* VisoTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -71,10 +100,35 @@
 			name = Viso;
 			packageProductDependencies = (
 				BBD171E22DFA397600DC94D6 /* ComposableArchitecture */,
+				C0DE00000000000000000002 /* AppFeature */,
 			);
 			productName = Viso;
 			productReference = BBFCA29D2DFA202E006053C8 /* Viso.app */;
 			productType = "com.apple.product-type.application";
+		};
+		C0DE00000000000000000014 /* VisoTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C0DE00000000000000000015 /* Build configuration list for PBXNativeTarget "VisoTests" */;
+			buildPhases = (
+				C0DE00000000000000000016 /* Sources */,
+				C0DE00000000000000000013 /* Frameworks */,
+				C0DE00000000000000000017 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C0DE00000000000000000018 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				C0DE00000000000000000012 /* VisoTests */,
+			);
+			name = VisoTests;
+			packageProductDependencies = (
+				C0DE00000000000000000004 /* SnapshotTesting */,
+			);
+			productName = VisoTests;
+			productReference = C0DE00000000000000000011 /* VisoTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
@@ -89,6 +143,10 @@
 					BBFCA29C2DFA202E006053C8 = {
 						CreatedOnToolsVersion = 26.0;
 					};
+					C0DE00000000000000000014 = {
+						CreatedOnToolsVersion = 27.2;
+						TestTargetID = BBFCA29C2DFA202E006053C8;
+					};
 				};
 			};
 			buildConfigurationList = BBFCA2982DFA202E006053C8 /* Build configuration list for PBXProject "Viso" */;
@@ -102,6 +160,8 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				BBD171E12DFA397600DC94D6 /* XCRemoteSwiftPackageReference "swift-composable-architecture" */,
+				C0DE00000000000000000020 /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */,
+				C0DE00000000000000000021 /* XCLocalSwiftPackageReference "Packages/VisoKit" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = BBFCA29E2DFA202E006053C8 /* Products */;
@@ -109,12 +169,20 @@
 			projectRoot = "";
 			targets = (
 				BBFCA29C2DFA202E006053C8 /* Viso */,
+				C0DE00000000000000000014 /* VisoTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		BBFCA29B2DFA202E006053C8 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0DE00000000000000000017 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -131,7 +199,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C0DE00000000000000000016 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		C0DE00000000000000000018 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BBFCA29C2DFA202E006053C8 /* Viso */;
+			targetProxy = C0DE00000000000000000010 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		BBFCA2A62DFA2030006053C8 /* Debug */ = {
@@ -281,7 +364,7 @@
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
@@ -312,8 +395,44 @@
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		C0DE00000000000000000022 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.neholos.VisoTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_PACKAGE_NAME = visokit;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Viso.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Viso";
+			};
+			name = Debug;
+		};
+		C0DE00000000000000000023 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.neholos.VisoTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_PACKAGE_NAME = visokit;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Viso.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Viso";
 			};
 			name = Release;
 		};
@@ -338,7 +457,25 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		C0DE00000000000000000015 /* Build configuration list for PBXNativeTarget "VisoTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C0DE00000000000000000022 /* Debug */,
+				C0DE00000000000000000023 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		C0DE00000000000000000021 /* XCLocalSwiftPackageReference "Packages/VisoKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/VisoKit;
+			traits = (
+			);
+		};
+/* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
 		BBD171E12DFA397600DC94D6 /* XCRemoteSwiftPackageReference "swift-composable-architecture" */ = {
@@ -349,6 +486,14 @@
 				minimumVersion = 1.27.1;
 			};
 		};
+		C0DE00000000000000000020 /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/pointfreeco/swift-snapshot-testing";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.19.7;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -356,6 +501,15 @@
 			isa = XCSwiftPackageProductDependency;
 			package = BBD171E12DFA397600DC94D6 /* XCRemoteSwiftPackageReference "swift-composable-architecture" */;
 			productName = ComposableArchitecture;
+		};
+		C0DE00000000000000000002 /* AppFeature */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = AppFeature;
+		};
+		C0DE00000000000000000004 /* SnapshotTesting */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C0DE00000000000000000020 /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */;
+			productName = SnapshotTesting;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

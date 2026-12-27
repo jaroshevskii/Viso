@@ -1,22 +1,14 @@
-//
-//  VisoApp.swift
-//  Viso
-//
-//  Created by Sasha Jaroshevskii on 12.06.2025.
-//
-
-import SwiftUI
+import AppFeature
 import ComposableArchitecture
+import SwiftUI
 
 @main
 struct VisoApp: App {
-    var body: some Scene {
-        WindowGroup {
-            MainView(
-                store: Store(initialState: MainFeature.State()) {
-                    MainFeature()
-                }
-            )
-        }
+  private let store = Store(initialState: AppFeature.State()) { AppFeature() }
+
+  var body: some Scene {
+    WindowGroup {
+      AppView(store: store)
     }
+  }
 }

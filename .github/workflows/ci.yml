@@ -29,21 +29,30 @@ jobs:
       - run: make test-package
         if: ${{ !cancelled() }}
 
-  build:
-    name: Build
+  app:
+    name: App and snapshot tests
     runs-on: xcode-27
     timeout-minutes: 30
+    env:
+      # A missing reference image is a failure here, never a new recording.
+      TEST_RUNNER_SNAPSHOT_TESTING_RECORD: never
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: make build
+      - run: make test-app
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ failure() }}
+        with:
+          name: test-results
+          path: .build/xcode/Logs/Test/*.xcresult
+          if-no-files-found: ignore
 
   # The only check that branch protection needs to require.
   ci-gate:
     name: CI gate
     if: always()
-    needs: [package, build]
+    needs: [package, app]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
