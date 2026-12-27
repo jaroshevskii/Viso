@@ -31,9 +31,18 @@ package struct ExportedFile: Hashable, Sendable {
   }
 }
 
-package enum AlbumExportError: Error {
+package enum AlbumExportError: LocalizedError {
   case albumNotFound
+  case archiveNotWritten
   case photoNotWritten
+
+  package var errorDescription: String? {
+    switch self {
+    case .albumNotFound: "The album has been deleted."
+    case .archiveNotWritten: "The zip file couldn't be written."
+    case .photoNotWritten: "One of the photos couldn't be written."
+    }
+  }
 }
 
 extension AlbumExporter: DependencyKey {
@@ -42,21 +51,50 @@ extension AlbumExporter: DependencyKey {
       try await write(id, in: .temporaryDirectory.appending(path: "Export"))
     })
 
-  /// Replaces whatever an earlier export left in `directory`.
+  /// Every export has a folder of its own, because a cancelled one can still be zipping when the
+  /// next one starts, and another window may be sharing an earlier archive.
   static func write(_ id: Album.ID, in directory: URL) async throws -> ExportedFile {
+    try removeOldExports(in: directory)
+    @Dependency(\.uuid) var uuid
+    let ownFolder = directory.appending(path: uuid().uuidString)
+    do {
+      return try await writeArchive(id, in: ownFolder)
+    } catch {
+      if FileManager.default.fileExists(atPath: ownFolder.path) {
+        try FileManager.default.removeItem(at: ownFolder)
+      }
+      throw error
+    }
+  }
+
+  /// An archive holds a family's memories, so it doesn't stay around long after it was shared.
+  private static func removeOldExports(in directory: URL) throws {
+    @Dependency(\.date.now) var now
+    let files = FileManager.default
+    guard files.fileExists(atPath: directory.path) else { return }
+    for export in try files.contentsOfDirectory(
+      at: directory, includingPropertiesForKeys: [.creationDateKey])
+    {
+      let created = try export.resourceValues(forKeys: [.creationDateKey]).creationDate
+      if let created, now.timeIntervalSince(created) > 3600 { try files.removeItem(at: export) }
+    }
+  }
+
+  private static func writeArchive(_ id: Album.ID, in directory: URL) async throws -> ExportedFile {
     @Dependency(\.defaultDatabase) var database
     let rows = try await database.read { db in try AlbumRows(id, in: db) }
 
     let files = FileManager.default
-    if files.fileExists(atPath: directory.path) { try files.removeItem(at: directory) }
-    let folder = directory.appending(path: fileName(rows.album.title, fallback: "Album"))
+    let folder = directory.appending(path: asciiName(rows.album.title) ?? "Album")
     try files.createDirectory(
       at: folder.appending(path: "pages"), withIntermediateDirectories: true)
     try files.createDirectory(
       at: folder.appending(path: "photos"), withIntermediateDirectories: true)
     try await writeContents(rows, to: folder)
-    let archive = folder.appendingPathExtension("zip")
+    let archive = directory.appending(path: "\(fileName(rows.album.title)).zip")
+    try Task.checkCancellation()
     try zip(folder, to: archive)
+    try Task.checkCancellation()
     try files.removeItem(at: folder)
     return ExportedFile(
       url: archive, pageCount: rows.pages.count, photoCount: rows.prints.count,
@@ -80,10 +118,11 @@ extension AlbumExporter: DependencyKey {
       for print in rows.prints where print.pageID == page.id {
         try Task.checkCancellation()
         number += 1
-        let name = fileName(print.title, fallback: "Untitled")
+        let name = [String(format: "%02d", number), asciiName(print.title)].compactMap(\.self)
+          .joined(separator: " ")
         let photo = PhotoToExport(
           page: page, print: print, accounts: rows.accounts[print.id] ?? [],
-          image: "photos/\(String(format: "%02d", number)) \(name).jpg")
+          image: "photos/\(name).jpg")
         photos.append(photo)
         let cutOut = try await scanner.straighten(original, print.outline, 6000)
         try PhotoFile(photo).write(cutOut, to: folder.appending(path: photo.image))
@@ -114,7 +153,7 @@ extension AlbumExporter: DependencyKey {
   /// The system makes the zip when it prepares a folder for upload.
   private static func zip(_ folder: URL, to archive: URL) throws {
     var coordinationError: NSError?
-    var copy: Result<Void, any Error> = .failure(AlbumExportError.photoNotWritten)
+    var copy: Result<Void, any Error> = .failure(AlbumExportError.archiveNotWritten)
     NSFileCoordinator().coordinate(
       readingItemAt: folder, options: .forUploading, error: &coordinationError
     ) { temporary in
@@ -124,12 +163,25 @@ extension AlbumExporter: DependencyKey {
     try copy.get()
   }
 
-  /// A title that is safe as a file name on every system the archive may be opened on.
-  static func fileName(_ title: String, fallback: String) -> String {
-    let words = title.components(
-      separatedBy: CharacterSet.alphanumerics.union(.nonBaseCharacters).inverted)
-    let name = words.filter { !$0.isEmpty }.joined(separator: " ").prefix(60)
-    return name.isEmpty ? fallback : name.trimmingCharacters(in: .whitespaces)
+  /// The name of the archive itself, in any script.
+  static func fileName(_ title: String) -> String {
+    let name = words(title).joined(separator: " ").prefix(60)
+    return name.isEmpty ? "Album" : String(name)
+  }
+
+  /// The title for a file inside the archive, or `nil` if it needs more than ASCII. The system's zip
+  /// doesn't say how names are encoded and splits letters such as "й" in two, so a link from the web
+  /// page would break outside Apple's systems. The full title is in the page, the JSON file and the
+  /// photo's metadata.
+  static func asciiName(_ title: String) -> String? {
+    let words = words(title.folding(options: .diacriticInsensitive, locale: nil))
+    guard !words.isEmpty, words.allSatisfy({ $0.allSatisfy(\.isASCII) }) else { return nil }
+    return String(words.joined(separator: " ").prefix(60)).trimmingCharacters(in: .whitespaces)
+  }
+
+  private static func words(_ title: String) -> [String] {
+    title.components(separatedBy: CharacterSet.alphanumerics.union(.nonBaseCharacters).inverted)
+      .filter { !$0.isEmpty }
   }
 }
 

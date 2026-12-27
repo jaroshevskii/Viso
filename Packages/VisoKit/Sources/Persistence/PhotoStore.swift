@@ -26,10 +26,17 @@ package struct StoredPhoto: Hashable, Sendable {
   }
 }
 
-package enum PhotoStoreError: Error, Equatable {
+package enum PhotoStoreError: LocalizedError, Equatable {
   case notAnImage
   /// The image says where it was taken, and that can't be taken out.
   case locationNotRemoved
+
+  package var errorDescription: String? {
+    switch self {
+    case .notAnImage: "A page's picture is missing or can't be read."
+    case .locationNotRemoved: "The place where a picture was taken couldn't be removed from it."
+    }
+  }
 }
 
 extension PhotoStore {
