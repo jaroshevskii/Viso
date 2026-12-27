@@ -18,6 +18,7 @@ Updated 27 December 2026. A new session should read this file, `PLAN.md` and `CL
 - [#11](https://github.com/jaroshevskii/Viso/pull/11): album titles can be changed, a hint in an empty timeline, the app icon.
 - [#13](https://github.com/jaroshevskii/Viso/pull/13): export window with a viewer, a filmstrip, choices and real progress.
 - [#14](https://github.com/jaroshevskii/Viso/pull/14): an import shows each page while it is scanned, then its outlines.
+- [#15](https://github.com/jaroshevskii/Viso/pull/15): outlines drawn like with a pen, a loupe for corners, timeline zoom, arrow keys, snapshots that wait for a still screen.
 
 ## Next
 
