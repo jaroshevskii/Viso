@@ -11,13 +11,11 @@ shows both.
 
 [![CI](https://github.com/jaroshevskii/Viso/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jaroshevskii/Viso/actions/workflows/ci.yml)
 
-**[Watch the demo (35 s)](docs/media/demo.mp4)**
+<img src="docs/media/demo.gif" width="720" alt="Demo: open the sample album, drag four corners onto a photo the app missed, compare two dates, settle on one, export the album as a web page">
 
 ## What it does
 
 **Finds the photos on a page.** If it misses one, you drag the corners.
-
-<img src="docs/media/corners.gif" width="640" alt="Four corners are dragged onto a photo that the app missed, and the photo appears next to the page">
 
 **Keeps dates as vague as people are.** "Summer 1908", "around 1911" and "1900s" are stored and drawn as what they are.
 Nobody's version is overwritten. The family can settle on one date, and the others stay.
