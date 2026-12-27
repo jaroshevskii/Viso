@@ -50,7 +50,7 @@ package enum SampleAlbum {
               statement: "Same hat as at the Little Truckee camp.", date: "1908-22"),
             Account(
               author: "George", relation: "nephew",
-              statement: "He only fished the McCloud after he moved north.", date: "1914~"),
+              statement: "He only fished the McCloud after he moved north.", date: "1914"),
           ]),
         Note(
           place: .init(x: 0.48, y: 0.33), title: "Camping on the Little Truckee",

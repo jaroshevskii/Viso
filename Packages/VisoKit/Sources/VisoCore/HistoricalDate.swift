@@ -108,6 +108,11 @@ extension HistoricalDate {
     return day
   }
 
+  /// Whether nobody said "around" or "I think".
+  package var isSure: Bool {
+    [lowerPoint, upperPoint].allSatisfy { $0 == nil || $0?.certainty == .stated }
+  }
+
   private var lowerPoint: Point? {
     switch extent {
     case .during(let point), .between(let point, _), .notBefore(let point): point
@@ -215,6 +220,16 @@ extension HistoricalDate {
     possibleDays.contains { days in other.possibleDays.contains { days.overlaps($0) } }
   }
 
+  /// The shortest time between the days of two dates that share none, or `nil` if they share one.
+  func gap(to other: Self) -> DateComparison.Gap? {
+    guard !sharesADay(with: other) else { return nil }
+    return possibleDays.flatMap { days in
+      other.possibleDays.compactMap { otherDays in
+        days.wholeMonths(until: otherDays) ?? otherDays.wholeMonths(until: days)
+      }
+    }.min().map(DateComparison.Gap.init)
+  }
+
   /// The points that keep this date apart from one it shares no day with.
   ///
   /// "1980, I think, to 1983" is apart from 1987 because of 1983 alone, so the doubt about 1980
@@ -248,5 +263,12 @@ private struct DayRange {
       return start <= end
     }
     return starts(earliest, by: other.latest) && starts(other.earliest, by: latest)
+  }
+
+  /// Whole months from the end of this range to the start of a later one.
+  func wholeMonths(until other: Self) -> Int? {
+    guard let latest, let start = other.earliest, latest < start else { return nil }
+    let months = (start.year - latest.year) * 12 + start.month - latest.month
+    return start.day < latest.day ? months - 1 : months
   }
 }

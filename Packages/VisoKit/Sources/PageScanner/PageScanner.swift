@@ -13,6 +13,9 @@ package struct PageScanner: Sendable {
   /// always add one or move a corner.
   package var findPrints: @Sendable (_ page: URL) async throws -> [Quad]
 
+  /// The whole page, upright, no larger than `maxPixels` on its longer side.
+  package var page: @Sendable (_ page: URL, _ maxPixels: Int) async throws -> CGImage
+
   /// One print, cut out along its outline and straightened, no larger than `maxPixels` on its
   /// longer side. The page file isn't changed.
   package var straighten:
@@ -31,6 +34,7 @@ extension PageScanner: DependencyKey {
     findPrints: { page in
       try await PrintFinder().prints(on: PageImage(contentsOf: page, maxPixels: 1500))
     },
+    page: { page, maxPixels in try PageImage.decode(page, maxPixels: maxPixels) },
     straighten: { page, outline, maxPixels in
       try await Straightener.shared.straighten(page, outline: outline, maxPixels: maxPixels)
     }

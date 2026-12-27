@@ -37,8 +37,25 @@ let package = Package(
 
     .target(name: "SampleAlbum", dependencies: ["VisoCore"], resources: [.process("Resources")]),
 
+    .target(
+      name: "AlbumImporter",
+      dependencies: ["PageScanner", "Persistence", "SampleAlbum", "VisoCore"] + dependencies),
+    .testTarget(
+      name: "AlbumImporterTests",
+      dependencies: [
+        "AlbumImporter", .product(name: "DependenciesTestSupport", package: "swift-dependencies"),
+      ]),
+
     .target(name: "DesignSystem"),
     .testTarget(name: "DesignSystemTests", dependencies: ["DesignSystem"]),
+
+    .target(
+      name: "PhotoViews",
+      dependencies: ["DesignSystem", "PageScanner", "Persistence", "VisoCore"] + dependencies),
+
+    .target(
+      name: "Timeline", dependencies: ["DesignSystem", "Persistence", "PhotoViews", "VisoCore"]),
+    .testTarget(name: "TimelineTests", dependencies: ["Timeline"]),
 
     .target(name: "AppFeature", dependencies: ["DesignSystem", composableArchitecture]),
   ],

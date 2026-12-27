@@ -15,8 +15,8 @@ import UniformTypeIdentifiers
     let first = try await store.save(image)
     let second = try await store.save(image)
     #expect(first == second)
-    #expect(try files() == [first])
-    #expect(try Data(contentsOf: store.url(first)) == image)
+    #expect(try files() == [first.name])
+    #expect(try Data(contentsOf: store.url(first.name)) == image)
   }
 
   @Test func positionIsRemovedAndTheRestKept() async throws {
@@ -29,12 +29,18 @@ import UniformTypeIdentifiers
     ])
     #expect(try properties(image)[kCGImagePropertyGPSDictionary] != nil)
 
-    let saved = try Data(contentsOf: store.url(try await store.save(image)))
+    let saved = try Data(contentsOf: store.url(try await store.save(image).name))
     let kept = try properties(saved)
     #expect(kept[kCGImagePropertyGPSDictionary] == nil)
     let tiff = kept[kCGImagePropertyTIFFDictionary] as? [CFString: Any]
     #expect(tiff?[kCGImagePropertyTIFFArtist] as? String == "Anna")
     #expect(kept[kCGImagePropertyOrientation] as? Int == 6)
+  }
+
+  @Test(arguments: [(1, 2.0), (3, 2.0), (6, 0.5), (8, 0.5)])
+  func shapeIsThatOfTheUprightImage(orientation: Int, aspectRatio: Double) async throws {
+    let image = try jpeg(width: 16, properties: [kCGImagePropertyOrientation: orientation])
+    #expect(try await store.save(image).aspectRatio == aspectRatio)
   }
 
   @Test func textIsNotAnImage() async throws {
@@ -44,21 +50,23 @@ import UniformTypeIdentifiers
   @Test func removeAllKeepsTheNamedFiles() async throws {
     let kept = try await store.save(jpeg(gray: 0.2))
     _ = try await store.save(jpeg(gray: 0.8))
-    try await store.removeAll([kept])
-    #expect(try files() == [kept])
+    try await store.removeAll([kept.name])
+    #expect(try files() == [kept.name])
   }
 
   private func files() throws -> [String] {
     try FileManager.default.contentsOfDirectory(atPath: directory.path)
   }
 
-  private func jpeg(gray: Double = 0.5, properties: [CFString: Any] = [:]) throws -> Data {
+  private func jpeg(
+    gray: Double = 0.5, width: Int = 8, properties: [CFString: Any] = [:]
+  ) throws -> Data {
     let context = try #require(
       CGContext(
-        data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 0,
+        data: nil, width: width, height: 8, bitsPerComponent: 8, bytesPerRow: 0,
         space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
     context.setFillColor(CGColor(gray: gray, alpha: 1))
-    context.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
+    context.fill(CGRect(x: 0, y: 0, width: width, height: 8))
     let data = NSMutableData()
     let destination = try #require(
       CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil))

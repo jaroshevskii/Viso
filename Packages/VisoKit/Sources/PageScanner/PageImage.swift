@@ -10,8 +10,12 @@ struct PageImage {
   /// Rows from the top, four bytes per pixel.
   private let pixels: [UInt8]
 
-  /// Decodes a file upright and scaled down, without holding the full image in memory.
   init(contentsOf url: URL, maxPixels: Int) throws {
+    try self.init(Self.decode(url, maxPixels: maxPixels))
+  }
+
+  /// Decodes a file upright and scaled down, without holding the full image in memory.
+  static func decode(_ url: URL, maxPixels: Int) throws -> CGImage {
     let options =
       [
         kCGImageSourceCreateThumbnailFromImageAlways: true,
@@ -22,7 +26,7 @@ struct PageImage {
       let source = CGImageSourceCreateWithURL(url as CFURL, nil),
       let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options)
     else { throw PageScannerError.unreadablePage }
-    try self.init(image)
+    return image
   }
 
   init(_ image: CGImage) throws {
