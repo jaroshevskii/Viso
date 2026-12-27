@@ -49,9 +49,9 @@ package struct TimelineTrack: View {
           }
           .onChange(of: zoom) { showMiddle(width: geometry.size.width) }
           .onChange(of: selection, initial: true) {
-            let dates = items.first { $0.id == selection }?.marks.map(\.date) ?? []
-            guard let place = axis.middle(of: dates) else { return }
-            middle = place
+            // Two dates in question can be far apart. Their middle would be a year nobody named.
+            guard let mark = items.first(where: { $0.id == selection })?.marks.first else { return }
+            middle = axis.middle(of: mark.date)
             withAnimation(.smooth) { showMiddle(width: geometry.size.width) }
           }
         }

@@ -26,12 +26,9 @@ package struct TimelineAxis: Hashable, Sendable {
     return start...end
   }
 
-  /// The middle of everything the dates cover, or `nil` without dates.
-  package func middle(of dates: [HistoricalDate]) -> Double? {
-    let spans = dates.map(span)
-    guard let start = spans.map(\.lowerBound).min(), let end = spans.map(\.upperBound).max()
-    else { return nil }
-    return (start + end) / 2
+  package func middle(of date: HistoricalDate) -> Double {
+    let span = span(of: date)
+    return (span.lowerBound + span.upperBound) / 2
   }
 
   /// Years to label so that labels are at least `minimumSpacing` of the width apart.

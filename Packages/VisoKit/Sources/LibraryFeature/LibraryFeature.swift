@@ -141,9 +141,12 @@ package struct LibraryFeature: Sendable {
       return .none
     }
     state.isImporting = true
-    return .run { send in
+    return .run { [albums = state.$albums] send in
       do {
         let id = try await work { await send(.importProgressed($0)) }
+        // Without this the empty library would flash up before the new album opens. The screen
+        // itself shows an error of this read.
+        try? await albums.load()
         await send(.importFinished(id))
       } catch {
         // The pages before the one that failed are already on disk.
