@@ -64,7 +64,7 @@ package struct LibraryFeature: Sendable {
             try await exporter.removeArchives(id)
             try await deleteUnusedFiles()
           } catch {
-            // The album is gone. The files are tried again with the next deletion or start.
+            // The album is gone. The files are tried again with the next deletion.
             await send(
               .failed(
                 title: "Some files are still on this device",
