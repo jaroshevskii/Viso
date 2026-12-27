@@ -3,6 +3,7 @@ import AlbumImporter
 import ComposableArchitecture
 import ExportFeature
 import Foundation
+import OutlineFeature
 import PageScanner
 import Persistence
 import PhotoViews
@@ -53,6 +54,18 @@ import VisoCore
   func album(look: Look) async throws {
     try await withSampleAlbum { album in
       try await assertScreen(appView(album: album), look: look)
+    }
+  }
+
+  @Test func cornerEditor() async throws {
+    try await withSampleAlbum { _ in
+      @Dependency(\.defaultDatabase) var database
+      let page = try #require(
+        try await database.read { db in try Page.order(by: \.position).fetchOne(db) })
+      @Dependency(\.photoLoader) var photoLoader
+      let store = Store(initialState: OutlineFeature.State(addingTo: page)) { OutlineFeature() }
+      try await assertScreen(
+        OutlineView(store: store).environment(\.photoLoader, photoLoader), look: .dark)
     }
   }
 

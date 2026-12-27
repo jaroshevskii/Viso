@@ -48,10 +48,12 @@ struct AlbumView: View {
       Button("Cancel", role: .cancel) {}
     }
     .alert($store.scope(\.alert, action: \.alert))
+    .sensoryFeedback(.selection, trigger: store.print?.printID)
     .sheet(item: $store.scope(\.export, action: \.export)) { ExportView(store: $0) }
     .toolbar {
       ToolbarItem(placement: .primaryAction) {
         Button("Export album", systemImage: "square.and.arrow.up") { store.send(.exportTapped) }
+          .keyboardShortcut("e")
           .disabled(store.contents.prints.isEmpty)
       }
       ToolbarItem(placement: .primaryAction) {
@@ -113,17 +115,32 @@ private struct WideAlbum: View {
       }
       .padding(.top, 8)
       .padding(.horizontal, 16)
-      .frame(height: min(max(size.height * 0.28, 180), 276))
+      .frame(height: min(max(size.height * 0.31, 210), 306))
       .disabled(isEditing)
       .background(Palette.pane)
     }
     .background(Palette.separator)
+    .background { ArrowKeys { store.send(.stepped(by: $0)) }.disabled(isEditing) }
     .ignoresSafeArea(.keyboard)
     .onGeometryChange(for: CGSize.self) {
       $0.size
     } action: {
       size = $0
     }
+  }
+}
+
+/// The arrow keys go from photo to photo.
+private struct ArrowKeys: View {
+  let step: (Int) -> Void
+
+  var body: some View {
+    Group {
+      Button("Previous photo") { step(-1) }.keyboardShortcut(.leftArrow, modifiers: [])
+      Button("Next photo") { step(1) }.keyboardShortcut(.rightArrow, modifiers: [])
+    }
+    .opacity(0)
+    .accessibilityHidden(true)
   }
 }
 
@@ -217,9 +234,9 @@ private struct PageViewer: View {
     let selection = store.print?.printID
     if let page = store.page {
       PageCanvas(page) { geometry in
-        ForEach(prints) { print in
+        ForEach(Array(prints.enumerated()), id: \.element.id) { order, print in
           PrintOutline(
-            print: print, geometry: geometry, isSelected: print.id == selection
+            print: print, geometry: geometry, order: order, isSelected: print.id == selection
           ) {
             store.send(.printTapped(print.id))
           }
@@ -234,21 +251,19 @@ private struct PageViewer: View {
 private struct PrintOutline: View {
   let print: Print
   let geometry: PageGeometry
+  let order: Int
   let isSelected: Bool
   let action: () -> Void
 
   var body: some View {
     let bounds = geometry.bounds(of: print.outline)
-    let shape = OutlineShape(print.outline, in: geometry)
     Button(action: action) {
-      ZStack {
-        // The dark line keeps the outline visible on light paper.
-        shape.stroke(.black.opacity(0.45), lineWidth: isSelected ? 6 : 3)
-        shape.stroke(
-          isSelected ? AnyShapeStyle(Palette.selection) : AnyShapeStyle(.white),
-          lineWidth: isSelected ? 3.5 : 1.5)
-      }
-      .contentShape(shape)
+      DrawnOutline(
+        print.outline, in: geometry,
+        color: isSelected ? AnyShapeStyle(Palette.selection) : AnyShapeStyle(.white),
+        lineWidth: isSelected ? 3.5 : 1.5, order: order
+      )
+      .contentShape(OutlineShape(print.outline, in: geometry))
     }
     .buttonStyle(.plain)
     .frame(width: bounds.width, height: bounds.height)

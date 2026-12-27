@@ -29,23 +29,32 @@ func assertScreen(
   window.traitOverrides.preferredContentSizeCategory =
     look == .largeText ? .accessibilityLarge : .large
   window.traitOverrides.accessibilityContrast = .normal
-  window.rootViewController = UIHostingController(
-    // Outlines are drawn stroke by stroke, and a slow machine would catch them halfway.
-    rootView: view.transaction { $0.animation = nil })
+  window.rootViewController = UIHostingController(rootView: view)
   window.makeKeyAndVisible()
   defer { window.isHidden = true }
-  // Glass and symbols finish drawing a few frames after the first layout.
-  try await Task.sleep(for: .milliseconds(500))
-
-  // One pixel per point. At three, the photos made each reference image up to 10 MB.
-  let format = UIGraphicsImageRendererFormat()
-  format.scale = 1
-  let image = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
-    #expect(window.drawHierarchy(in: window.bounds, afterScreenUpdates: true))
-  }
+  let image = try await settledImage(of: window)
   assertSnapshot(
     of: image, as: .image(perceptualPrecision: 0.98), named: look.rawValue, fileID: fileID,
     file: file, testName: testName, line: line, column: column)
+}
+
+/// Glass, symbols and outlines finish drawing some frames after the first layout, and a slow machine
+/// needs longer. The screen is ready when two pictures in a row are the same.
+private func settledImage(of window: UIWindow) async throws -> UIImage {
+  // One pixel per point. At three, the photos made each reference image up to 10 MB.
+  let format = UIGraphicsImageRendererFormat()
+  format.scale = 1
+  var last: (image: UIImage, data: Data?)?
+  for _ in 0..<40 {
+    try await Task.sleep(for: .milliseconds(250))
+    let image = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
+      #expect(window.drawHierarchy(in: window.bounds, afterScreenUpdates: true))
+    }
+    let data = image.pngData()
+    if let last, last.data == data { return image }
+    last = (image, data)
+  }
+  throw ScreenError.neverSettled
 }
 
 private func activeScene() async throws -> UIWindowScene {
@@ -56,9 +65,9 @@ private func activeScene() async throws -> UIWindowScene {
     }
     try await Task.sleep(for: .milliseconds(50))
   }
-  throw SceneError.notActive
+  throw ScreenError.noActiveScene
 }
 
-private enum SceneError: Error {
-  case notActive
+private enum ScreenError: Error {
+  case neverSettled, noActiveScene
 }

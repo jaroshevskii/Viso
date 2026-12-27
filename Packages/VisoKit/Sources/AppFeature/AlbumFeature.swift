@@ -57,6 +57,8 @@ struct AlbumFeature: Sendable {
     case printTapped(Print.ID)
     case renameConfirmed
     case renameTapped
+    /// To the next or an earlier photo in the album's order.
+    case stepped(by: Int)
   }
 
   @Dependency(\.defaultDatabase) private var database
@@ -109,10 +111,7 @@ struct AlbumFeature: Sendable {
         return .none
 
       case .printTapped(let id):
-        // The timeline also shows photos from other pages.
-        state.selectedPageID = state.contents.prints.first { $0.id == id }?.pageID
-        state.outline = nil
-        state.print = PrintFeature.State(printID: id)
+        select(id, in: &state)
         return .none
 
       case .renameConfirmed:
@@ -133,6 +132,16 @@ struct AlbumFeature: Sendable {
         state.isRenaming = true
         return .none
 
+      case .stepped(let step):
+        let prints = state.contents.prints
+        // Without a selection, the first step goes to the start of the page on screen.
+        let current = prints.firstIndex { $0.id == state.print?.printID }
+        let start = prints.firstIndex { $0.pageID == state.page?.id }
+        guard let next = current.map({ $0 + step }) ?? start, prints.indices.contains(next)
+        else { return .none }
+        select(prints[next].id, in: &state)
+        return .none
+
       case .alert, .binding, .export, .outline, .print:
         return .none
       }
@@ -141,6 +150,13 @@ struct AlbumFeature: Sendable {
     .ifLet(\.$export, action: \.export) { ExportFeature() }
     .ifLet(\.$outline, action: \.outline) { OutlineFeature() }
     .ifLet(\.$print, action: \.print) { PrintFeature() }
+  }
+
+  private func select(_ id: Print.ID, in state: inout State) {
+    // The timeline also shows photos from other pages.
+    state.selectedPageID = state.contents.prints.first { $0.id == id }?.pageID
+    state.outline = nil
+    state.print = PrintFeature.State(printID: id)
   }
 }
 

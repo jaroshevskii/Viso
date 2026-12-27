@@ -7,7 +7,12 @@ package struct TimelineTrack: View {
   private let items: [TimelineItem]
   private let selection: TimelineItem.ID?
   private let select: (TimelineItem.ID) -> Void
+  /// How much wider the years are than the window.
+  @State private var zoom = 1.0
+  @GestureState private var zoomAtPinch: Double?
   @ScaledMetric(relativeTo: .caption) private var rowHeight = 32.0
+
+  private static let zooms = 1.0...8.0
 
   package init(
     _ items: [TimelineItem], selection: TimelineItem.ID?,
@@ -23,52 +28,99 @@ package struct TimelineTrack: View {
     let open = items.filter(\.isOpen)
     let undated = items.filter(\.marks.isEmpty)
     let hasDates = undated.count < items.count
-    GeometryReader { geometry in
-      let width = geometry.size.width
-      let lanes = TimelineLanes(
-        items.filter { !$0.isOpen }, axis: axis, width: width, minimumWidth: rowHeight)
-      VStack(alignment: .leading, spacing: 0) {
-        if hasDates {
-          YearLabels(axis: axis, width: width).frame(height: 24, alignment: .top)
-          ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-              ForEach(open) { item in
-                OpenRow(
-                  item: item, axis: axis, width: width, height: rowHeight,
-                  isSelected: item.id == selection
-                ) { select(item.id) }
-              }
-              ZStack(alignment: .topLeading) {
-                ForEach(lanes.clips) { clip in
-                  ClipView(clip: clip, height: rowHeight - 4, isSelected: clip.id == selection) {
-                    select(clip.id)
-                  }
-                  .offset(x: clip.start, y: Double(clip.lane) * rowHeight)
-                }
-              }
-              .frame(
-                width: width, height: Double(lanes.count) * rowHeight, alignment: .topLeading)
-            }
+    VStack(alignment: .leading, spacing: 0) {
+      if hasDates {
+        TrackHeader(openCount: open.count, zoom: $zoom, zooms: Self.zooms)
+        GeometryReader { geometry in
+          ScrollView(.horizontal) {
+            years(axis: axis, open: open, width: geometry.size.width * zoom)
           }
           .scrollBounceBehavior(.basedOnSize)
-        } else {
-          // Years nobody named would look like an answer.
-          Text(
-            items.isEmpty
-              ? "Photos you add to the page get their place in time here."
-              : "Add what someone remembers about a photo, and it gets its place in time here."
-          )
-          .font(.subheadline)
-          .foregroundStyle(Palette.secondaryText)
-          .multilineTextAlignment(.center)
-          .frame(maxWidth: .infinity, maxHeight: .infinity)
+          .defaultScrollAnchor(.center, for: .sizeChanges)
         }
-        if !undated.isEmpty {
-          UndatedRow(items: undated, height: rowHeight - 4, selection: selection, select: select)
+        .gesture(
+          MagnifyGesture()
+            .updating($zoomAtPinch) { _, start, _ in start = start ?? zoom }
+            .onChanged { pinch in
+              let start = zoomAtPinch ?? zoom
+              zoom = min(
+                max(start * pinch.magnification, Self.zooms.lowerBound), Self.zooms.upperBound)
+            })
+      } else {
+        // Years nobody named would look like an answer.
+        Text(
+          items.isEmpty
+            ? "Photos you add to the page get their place in time here."
+            : "Add what someone remembers about a photo, and it gets its place in time here."
+        )
+        .font(.subheadline)
+        .foregroundStyle(Palette.secondaryText)
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+      }
+      if !undated.isEmpty {
+        UndatedRow(items: undated, height: rowHeight - 4, selection: selection, select: select)
+      }
+    }
+  }
+
+  private func years(axis: TimelineAxis, open: [TimelineItem], width: Double) -> some View {
+    let lanes = TimelineLanes(
+      items.filter { !$0.isOpen }, axis: axis, width: width, minimumWidth: rowHeight)
+    return VStack(alignment: .leading, spacing: 0) {
+      YearLabels(axis: axis, width: width).frame(height: 24, alignment: .top)
+      ScrollView {
+        VStack(alignment: .leading, spacing: 0) {
+          ForEach(open) { item in
+            OpenRow(
+              item: item, axis: axis, width: width, height: rowHeight,
+              isSelected: item.id == selection
+            ) { select(item.id) }
+          }
+          ZStack(alignment: .topLeading) {
+            ForEach(lanes.clips) { clip in
+              ClipView(clip: clip, height: rowHeight - 4, isSelected: clip.id == selection) {
+                select(clip.id)
+              }
+              .offset(x: clip.start, y: Double(clip.lane) * rowHeight)
+            }
+          }
+          .frame(width: width, height: Double(lanes.count) * rowHeight, alignment: .topLeading)
         }
       }
-      .background(alignment: .topLeading) { if hasDates { YearLines(axis: axis) } }
+      .scrollBounceBehavior(.basedOnSize)
     }
+    .frame(width: width)
+    .background(alignment: .topLeading) { YearLines(axis: axis) }
+  }
+}
+
+/// What still needs an answer, and how wide a year is.
+private struct TrackHeader: View {
+  let openCount: Int
+  @Binding var zoom: Double
+  let zooms: ClosedRange<Double>
+
+  var body: some View {
+    HStack(spacing: 8) {
+      Text("Timeline").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+        .accessibilityAddTraits(.isHeader)
+      if openCount > 0 {
+        Text("^[\(openCount) photo](inflect: true) with an open date")
+          .font(.caption).foregroundStyle(Palette.selection)
+      }
+      Spacer()
+      Image(systemName: "minus.magnifyingglass").accessibilityHidden(true)
+      Slider(value: $zoom, in: zooms) { Text("Years on the timeline") }
+        .controlSize(.mini)
+        .frame(width: 120)
+        .tint(Palette.secondaryText)
+      Image(systemName: "plus.magnifyingglass").accessibilityHidden(true)
+    }
+    .font(.caption)
+    .foregroundStyle(Palette.secondaryText)
+    .lineLimit(1)
+    .padding(.bottom, 6)
   }
 }
 

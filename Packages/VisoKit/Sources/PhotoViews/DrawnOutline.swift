@@ -28,7 +28,7 @@ package struct DrawnOutline: View {
     let line = OutlineShape(outline, in: geometry).trim(from: 0, to: isDrawn ? 1 : 0)
     ZStack {
       // The dark line keeps the outline visible on light paper.
-      line.stroke(.black.opacity(0.45), lineWidth: lineWidth * 2)
+      line.stroke(.black.opacity(0.45), lineWidth: lineWidth + 2)
       line.stroke(color, lineWidth: lineWidth)
     }
     .frame(width: bounds.width, height: bounds.height)
