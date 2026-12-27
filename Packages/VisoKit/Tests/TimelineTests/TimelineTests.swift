@@ -51,6 +51,16 @@ import VisoCore
     #expect(axis.span(of: try date("[1908..]")).upperBound == 1)
   }
 
+  /// 1907 to 1917, so a year is a tenth of the width.
+  @Test func middleOfADisputeLiesBetweenItsDates() throws {
+    let axis = try axis("1908", "1915")
+    let one = try #require(axis.middle(of: [try date("1908")]))
+    #expect(abs(one - 0.15) < 0.001)
+    let two = try #require(axis.middle(of: [try date("1914"), try date("1908")]))
+    #expect(abs(two - 0.45) < 0.001)
+    #expect(axis.middle(of: []) == nil)
+  }
+
   @Test func labelsKeepTheirDistance() throws {
     let axis = try axis("1908", "1915")
     #expect(axis.labelledYears(minimumSpacing: 0.1) == Array(1907..<1917))

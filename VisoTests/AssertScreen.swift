@@ -39,20 +39,24 @@ func assertScreen(
 }
 
 /// Glass, symbols and outlines finish drawing some frames after the first layout, and a slow machine
-/// needs longer. The screen is ready when two pictures in a row are the same.
+/// needs longer. The screen is ready when three pictures in a row are the same.
 private func settledImage(of window: UIWindow) async throws -> UIImage {
   // One pixel per point. At three, the photos made each reference image up to 10 MB.
   let format = UIGraphicsImageRendererFormat()
   format.scale = 1
-  var last: (image: UIImage, data: Data?)?
+  // Tinted glass is drawn in wide color or not from run to run. Nobody could see it in a review.
+  format.preferredRange = .standard
+  var last: Data?
+  var repeats = 0
   for _ in 0..<40 {
-    try await Task.sleep(for: .milliseconds(250))
+    try await Task.sleep(for: .milliseconds(120))
     let image = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
       #expect(window.drawHierarchy(in: window.bounds, afterScreenUpdates: true))
     }
     let data = image.pngData()
-    if let last, last.data == data { return image }
-    last = (image, data)
+    repeats = data == last ? repeats + 1 : 0
+    if repeats == 2 { return image }
+    last = data
   }
   throw ScreenError.neverSettled
 }

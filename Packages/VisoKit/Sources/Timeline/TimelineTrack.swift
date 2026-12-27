@@ -10,6 +10,10 @@ package struct TimelineTrack: View {
   /// How much wider the years are than the window.
   @State private var zoom = 1.0
   @GestureState private var zoomAtPinch: Double?
+  @State private var position = ScrollPosition(edge: .leading)
+  /// Which part of the years is in the middle, from 0 to 1. A zoom keeps it there, and a selected
+  /// photo moves it.
+  @State private var middle = 0.5
   @ScaledMetric(relativeTo: .caption) private var rowHeight = 32.0
 
   private static let zooms = 1.0...8.0
@@ -36,7 +40,20 @@ package struct TimelineTrack: View {
             years(axis: axis, open: open, width: geometry.size.width * zoom)
           }
           .scrollBounceBehavior(.basedOnSize)
-          .defaultScrollAnchor(.center, for: .sizeChanges)
+          .scrollPosition($position)
+          .onScrollGeometryChange(for: ScrollGeometry.self) {
+            $0
+          } action: { old, new in
+            guard old.contentSize == new.contentSize, new.contentSize.width > 0 else { return }
+            middle = new.visibleRect.midX / new.contentSize.width
+          }
+          .onChange(of: zoom) { showMiddle(width: geometry.size.width) }
+          .onChange(of: selection, initial: true) {
+            let dates = items.first { $0.id == selection }?.marks.map(\.date) ?? []
+            guard let place = axis.middle(of: dates) else { return }
+            middle = place
+            withAnimation(.smooth) { showMiddle(width: geometry.size.width) }
+          }
         }
         .gesture(
           MagnifyGesture()
@@ -62,6 +79,10 @@ package struct TimelineTrack: View {
         UndatedRow(items: undated, height: rowHeight - 4, selection: selection, select: select)
       }
     }
+  }
+
+  private func showMiddle(width: Double) {
+    position.scrollTo(x: max(0, middle * width * zoom - width / 2))
   }
 
   private func years(axis: TimelineAxis, open: [TimelineItem], width: Double) -> some View {

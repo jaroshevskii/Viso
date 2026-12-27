@@ -69,6 +69,7 @@ struct AlbumView: View {
 private struct WideAlbum: View {
   let store: StoreOf<AlbumFeature>
   @State private var size = CGSize.zero
+  @FocusState private var hasKeys: Bool
 
   /// Going to another photo would throw away the moved corners. Save and Cancel are the ways out.
   private var isEditing: Bool { store.outline != nil }
@@ -120,27 +121,23 @@ private struct WideAlbum: View {
       .background(Palette.pane)
     }
     .background(Palette.separator)
-    .background { ArrowKeys { store.send(.stepped(by: $0)) }.disabled(isEditing) }
+    // The arrow keys go from photo to photo. A keyboard shortcut would not do: the system keeps
+    // plain arrows for scrolling and focus.
+    .focusable(!isEditing)
+    .focusEffectDisabled()
+    .focused($hasKeys)
+    .onKeyPress(keys: [.leftArrow, .rightArrow]) { press in
+      store.send(.stepped(by: press.key == .leftArrow ? -1 : 1))
+      return .handled
+    }
+    .onAppear { hasKeys = true }
+    .onChange(of: isEditing) { hasKeys = !isEditing }
     .ignoresSafeArea(.keyboard)
     .onGeometryChange(for: CGSize.self) {
       $0.size
     } action: {
       size = $0
     }
-  }
-}
-
-/// The arrow keys go from photo to photo.
-private struct ArrowKeys: View {
-  let step: (Int) -> Void
-
-  var body: some View {
-    Group {
-      Button("Previous photo") { step(-1) }.keyboardShortcut(.leftArrow, modifiers: [])
-      Button("Next photo") { step(1) }.keyboardShortcut(.rightArrow, modifiers: [])
-    }
-    .opacity(0)
-    .accessibilityHidden(true)
   }
 }
 
