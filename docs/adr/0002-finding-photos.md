@@ -10,7 +10,7 @@ them into separate straight photos, on the device and offline.
 ## Decision
 
 `PageScanner` asks Vision for rectangles, keeps the largest that don't overlap, and then moves each
-side onto the strongest edge nearby. The person can drag any corner and add a photo that was missed.
+side onto the outermost clear edge nearby. The person can drag any corner and add a photo that was missed.
 The page itself is never changed; a photo is four corners on it.
 
 ## What was measured
@@ -29,7 +29,7 @@ checked them.
 - **A trained model.** It could find more, but it needs labelled album pages, and we have 24.
 - **Vision alone, without the edge step.** Its corners were further off: a median of 6.7 pixels
   against 2.0 in the first experiment.
-- **Only manual corners.** Always right, and slow: a page can hold seven photos.
+- **Only manual corners.** Always right, and slow on a page with many photos.
 
 ## Consequences
 

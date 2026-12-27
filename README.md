@@ -5,9 +5,9 @@
 
 # Viso
 
-Viso is an iPad and iPhone app for old family albums. You photograph a page, it cuts the page into separate photos, and
-everyone in the family can say what they remember about each one. When two people remember different years, the app
-shows both.
+Viso is an iPad and iPhone app for old family albums. You add a photo of a page, it cuts the page into
+separate photos, and everyone in the family can say what they remember about each one. When two people remember
+different years, the app shows both.
 
 [![CI](https://github.com/jaroshevskii/Viso/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jaroshevskii/Viso/actions/workflows/ci.yml)
 
@@ -17,10 +17,10 @@ shows both.
 
 **Finds the photos on a page.** If it misses one, you drag the corners.
 
-**Keeps dates as vague as people are.** "Summer 1908", "around 1911" and "1900s" are stored and drawn as what they are.
+**Keeps dates as vague as people are.** "Summer 1908" and "around 1911" are stored and drawn as what they are.
 Nobody's version is overwritten. The family can settle on one date, and the others stay.
 
-**Puts everything on a timeline.** Photos with a dispute come first, one band per person.
+**Puts everything on a timeline.** A photo in dispute has a band for each person's date.
 
 **Exports a zip that needs no app.** A web page, the cut-out photos, the whole pages without their GPS position,
 and JSON with every memory.
@@ -80,20 +80,25 @@ CI runs all of it on every pull request.
 
 ## Run it
 
-You need Xcode 27.2. The app runs on iOS 26 or later and needs no setup.
+You need Xcode 27.2. The app runs on iOS 26 or later.
 
 ```bash
 git clone https://github.com/jaroshevskii/Viso.git
 open Viso/Viso.xcodeproj
 ```
 
-Press Run, then "Open the sample album". `make test-package` and `make test-app` run the tests.
+Press Run, then "Open the sample album". Xcode may ask you to trust the macros of the packages first.
+`make test-package` and `make test-app` run the tests. The second one needs an iPhone 17 simulator with iOS 27.2.
 
 ## Credits
 
-The sample pages come from the *Recreational photo album of Northern California*, University of California, Davis,
-Library, Special Collections, via California Revealed. They are in the public domain. The captions are real. Anna and
-George, who argue about the dates, are invented.
+The two sample pages are in the public domain, via California Revealed:
+
+- *Recreational photo album of Northern California*, University of California, Davis, Library, Special Collections
+- *Sierra Club Outing to the Kern River Canyon*, Glenn Loring Allen, 1908, National Park Service, John Muir National
+  Historic Site
+
+The captions are real. Anna and George, who argue about the dates, are invented.
 
 I built Viso with Claude Code. [CLAUDE.md](CLAUDE.md) has the rules it works by.
 
