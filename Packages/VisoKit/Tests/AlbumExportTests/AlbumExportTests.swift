@@ -34,7 +34,7 @@ import VisoCore
   private let directory = URL.temporaryDirectory.appending(path: UUID().uuidString)
 
   @Test func archiveHoldsEveryAccountAndTheOriginalPages() async throws {
-    let id = try await AlbumImporter.liveValue.importSample()
+    let id = try await AlbumImporter.liveValue.importSample { _ in }
     let file = try await AlbumExporter.write(id, in: directory)
     #expect(file.url.lastPathComponent == "Sample album.zip")
     #expect(file.pageCount == 2)
@@ -73,7 +73,7 @@ import VisoCore
   }
 
   @Test func onlyAnExactDayBecomesTheDateOfAFile() async throws {
-    let id = try await AlbumImporter.liveValue.importSample()
+    let id = try await AlbumImporter.liveValue.importSample { _ in }
     let folder = try unzip(try await AlbumExporter.write(id, in: directory).url)
     let photos = try FileManager.default.contentsOfDirectory(
       at: folder.appending(path: "photos"), includingPropertiesForKeys: nil)
@@ -93,7 +93,7 @@ import VisoCore
   }
 
   @Test func settledDateIsMarkedAndTheOthersStay() async throws {
-    let id = try await AlbumImporter.liveValue.importSample()
+    let id = try await AlbumImporter.liveValue.importSample { _ in }
     try await database.write { db in
       let george = try #require(try Account.where { $0.author.eq("George") }.fetchOne(db))
       try Print.find(george.printID).update { $0.settledAccountID = #bind(george.id) }.execute(db)
@@ -159,7 +159,7 @@ import VisoCore
 
   /// The system's zip stores "й" as two characters, so a link to it would be a different name.
   @Test func linksMatchTheNamesInTheArchive() async throws {
-    let id = try await AlbumImporter.liveValue.importSample()
+    let id = try await AlbumImporter.liveValue.importSample { _ in }
     try await database.write { db in
       try Album.find(id).update { $0.title = "Альбом" }.execute(db)
       try Print.where { $0.title.eq("Bill") }.update { $0.title = "Київський міст" }.execute(db)
@@ -179,7 +179,7 @@ import VisoCore
   }
 
   @Test func exportsDontTouchEachOther() async throws {
-    let id = try await AlbumImporter.liveValue.importSample()
+    let id = try await AlbumImporter.liveValue.importSample { _ in }
     let first = try await AlbumExporter.write(id, in: directory)
     let second = try await AlbumExporter.write(id, in: directory)
     #expect(first.url != second.url)
@@ -210,7 +210,7 @@ import VisoCore
   }
 
   @Test func smallExportLeavesOutThePagesButNotTheirSource() async throws {
-    let id = try await AlbumImporter.liveValue.importSample()
+    let id = try await AlbumImporter.liveValue.importSample { _ in }
     var options = ExportOptions()
     options.photoSize = .small
     options.includesPages = false
@@ -238,7 +238,7 @@ import VisoCore
   }
 
   @Test func everyPhotoIsReportedBeforeItIsCutOut() async throws {
-    let id = try await AlbumImporter.liveValue.importSample()
+    let id = try await AlbumImporter.liveValue.importSample { _ in }
     let reports = LockIsolated<[ExportProgress]>([])
     _ = try await AlbumExporter.write(id, in: directory) { report in
       reports.withValue { $0.append(report) }
@@ -252,7 +252,7 @@ import VisoCore
   }
 
   @Test func archivesGoWithTheirAlbum() async throws {
-    let deleted = try await AlbumImporter.liveValue.importSample()
+    let deleted = try await AlbumImporter.liveValue.importSample { _ in }
     let kept = UUID()
     try await database.write { db in
       try Album.insert { Album(id: kept, title: "Kept", createdAt: .distantPast) }.execute(db)

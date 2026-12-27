@@ -11,14 +11,46 @@ import VisoCore
 @DependencyClient
 package struct AlbumImporter: Sendable {
   /// Creates the sample album, or returns the one that is already there.
-  package var importSample: @Sendable () async throws -> Album.ID
+  package var importSample:
+    @Sendable (_ report: @escaping @Sendable (ImportProgress) async -> Void) async throws
+      -> Album.ID
   /// Creates an album from page images, in order.
-  package var importPages: @Sendable (_ images: [Data]) async throws -> Album.ID
+  package var importPages:
+    @Sendable (
+      _ images: [Data], _ report: @escaping @Sendable (ImportProgress) async -> Void
+    ) async throws -> Album.ID
+}
+
+/// The page an import is working on.
+package struct ImportProgress: Hashable, Sendable {
+  package struct ScannedPage: Hashable, Sendable {
+    package let imageName: String
+    package let aspectRatio: Double
+    /// `nil` while the photos on it are being looked for.
+    package var outlines: [Quad]?
+
+    package init(imageName: String, aspectRatio: Double, outlines: [Quad]? = nil) {
+      self.imageName = imageName
+      self.aspectRatio = aspectRatio
+      self.outlines = outlines
+    }
+  }
+
+  package let pageCount: Int
+  /// The pages read so far. The last one is being scanned.
+  package var pages: [ScannedPage]
+
+  package init(pageCount: Int, pages: [ScannedPage] = []) {
+    self.pageCount = pageCount
+    self.pages = pages
+  }
+
+  package var photoCount: Int { pages.compactMap { $0.outlines?.count }.reduce(0, +) }
 }
 
 extension AlbumImporter: DependencyKey {
   package static let liveValue = AlbumImporter(
-    importSample: {
+    importSample: { report in
       @Dependency(\.defaultDatabase) var database
       let existing = try await database.read { db in
         try Album.where(\.isSample).fetchOne(db)
@@ -30,14 +62,14 @@ extension AlbumImporter: DependencyKey {
             .init(
               title: page.title, credit: page.credit, notes: page.notes,
               data: { try Data(contentsOf: page.image) })
-          })
+          }, report: report)
     },
-    importPages: { images in
+    importPages: { images, report in
       try await AlbumBuilder(title: "Untitled album", isSample: false)
         .build(
           from: images.enumerated().map { index, data in
             .init(title: "Page \(index + 1)", credit: "", notes: [], data: { data })
-          })
+          }, report: report)
     }
   )
 }
@@ -83,11 +115,15 @@ private struct AlbumBuilder {
   @Dependency(\.photoStore) private var photoStore
   @Dependency(\.uuid) private var uuid
 
-  func build(from sources: [Source]) async throws -> Album.ID {
+  func build(
+    from sources: [Source], report: @Sendable (ImportProgress) async -> Void
+  ) async throws -> Album.ID {
     let album = Album(id: uuid(), title: title, isSample: isSample, createdAt: now)
     var pages: [Page] = []
     var prints: [Print] = []
     var accounts: [Account] = []
+    var progress = ImportProgress(pageCount: sources.count)
+    await report(progress)
 
     for (position, source) in sources.enumerated() {
       try Task.checkCancellation()
@@ -98,6 +134,8 @@ private struct AlbumBuilder {
         page = Page(
           id: uuid(), albumID: album.id, position: position, title: source.title,
           credit: source.credit, imageName: photo.name, aspectRatio: photo.aspectRatio)
+        progress.pages.append(.init(imageName: photo.name, aspectRatio: photo.aspectRatio))
+        await report(progress)
         outlines = try await scanner.findPrints(photoStore.url(photo.name))
       } catch is CancellationError {
         throw CancellationError()
@@ -108,6 +146,8 @@ private struct AlbumBuilder {
       outlines += source.notes.compactMap { note in
         outlines.contains { $0.contains(note.place) } ? nil : note.outline
       }
+      progress.pages[position].outlines = outlines
+      await report(progress)
 
       for (index, outline) in outlines.enumerated() {
         let note = source.notes.first { outline.contains($0.place) }

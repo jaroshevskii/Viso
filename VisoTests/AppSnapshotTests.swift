@@ -30,6 +30,25 @@ import VisoCore
     }
   }
 
+  /// The photos on the first page are found, and the second page is still to come.
+  @Test func importNextToAnAlbum() async throws {
+    try await withSampleAlbum { _ in
+      @Dependency(\.defaultDatabase) var database
+      let page = try #require(
+        try await database.read { db in try Page.order(by: \.position).fetchOne(db) })
+      var state = AppFeature.State()
+      try await state.library.$albums.load()
+      state.library.isImporting = true
+      state.library.importProgress = ImportProgress(
+        pageCount: 2,
+        pages: [
+          .init(imageName: page.imageName, aspectRatio: page.aspectRatio, outlines: outlines[0])
+        ])
+      try await assertScreen(
+        AppView(store: Store(initialState: state) { AppFeature() }), look: .dark)
+    }
+  }
+
   @Test(arguments: [Look.light, .dark, .largeText])
   func album(look: Look) async throws {
     try await withSampleAlbum { album in
@@ -140,7 +159,7 @@ import VisoCore
       let pages = LockIsolated(outlines)
       $0.pageScanner.findPrints = { _ in pages.withValue { $0.removeFirst() } }
     } operation: {
-      let album = try await AlbumImporter.liveValue.importSample()
+      let album = try await AlbumImporter.liveValue.importSample { _ in }
       let loader = PhotoLoader.liveValue
       // Every image is in memory before the screen appears, so a slow machine can't miss one.
       let pages = try await database.read { db in try Page.fetchAll(db) }
