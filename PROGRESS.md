@@ -10,14 +10,13 @@ Updated 27 December 2026. A new session should read this file, `PLAN.md` and `CL
 
 ## In review
 
-- App skeleton: `AppFeature`, `DesignSystem`, snapshot tests on a pinned simulator. The first version of the app is gone.
+- [#6](https://github.com/jaroshevskii/Viso/pull/6): app skeleton: `AppFeature`, `DesignSystem`, snapshot tests on a pinned simulator. The first version of the app is gone.
+- `PageScanner`, `Persistence` and `SampleAlbum`.
 
 ## Next
 
-1. `Persistence`: albums, pages, prints, accounts. The sample album.
-2. `PageScanner`: find prints, refine edges, straighten.
-3. Screens: page with corners moved by hand, two accounts, timeline, export. One UI test for the whole scenario.
-4. README with screenshots, demo video.
+1. Screens: page with corners moved by hand, two accounts, timeline, export. One UI test for the whole scenario.
+2. README with screenshots, demo video.
 
 Not now: sync, glare removal, dictation, Mac.
 

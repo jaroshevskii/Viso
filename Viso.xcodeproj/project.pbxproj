@@ -25,6 +25,7 @@
 /* Begin PBXFileReference section */
 		BBFCA29D2DFA202E006053C8 /* Viso.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Viso.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C0DE00000000000000000011 /* VisoTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = VisoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C0DE00000000000000000099 /* VisoKit */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = VisoKit; path = Packages/VisoKit; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -64,6 +65,7 @@
 		BBFCA2942DFA202E006053C8 = {
 			isa = PBXGroup;
 			children = (
+				C0DE00000000000000000099 /* VisoKit */,
 				BBFCA29F2DFA202E006053C8 /* Viso */,
 				C0DE00000000000000000012 /* VisoTests */,
 				BBFCA29E2DFA202E006053C8 /* Products */,
