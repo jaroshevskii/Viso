@@ -22,38 +22,48 @@ package struct TimelineTrack: View {
     let axis = TimelineAxis(items.flatMap { $0.marks.map(\.date) })
     let open = items.filter(\.isOpen)
     let undated = items.filter(\.marks.isEmpty)
+    let hasDates = undated.count < items.count
     GeometryReader { geometry in
       let width = geometry.size.width
       let lanes = TimelineLanes(
         items.filter { !$0.isOpen }, axis: axis, width: width, minimumWidth: rowHeight)
       VStack(alignment: .leading, spacing: 0) {
-        YearLabels(axis: axis, width: width).frame(height: 24, alignment: .top)
-        ScrollView {
-          VStack(alignment: .leading, spacing: 0) {
-            ForEach(open) { item in
-              OpenRow(
-                item: item, axis: axis, width: width, height: rowHeight,
-                isSelected: item.id == selection
-              ) { select(item.id) }
-            }
-            ZStack(alignment: .topLeading) {
-              ForEach(lanes.clips) { clip in
-                ClipView(clip: clip, height: rowHeight - 4, isSelected: clip.id == selection) {
-                  select(clip.id)
-                }
-                .offset(x: clip.start, y: Double(clip.lane) * rowHeight)
+        if hasDates {
+          YearLabels(axis: axis, width: width).frame(height: 24, alignment: .top)
+          ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+              ForEach(open) { item in
+                OpenRow(
+                  item: item, axis: axis, width: width, height: rowHeight,
+                  isSelected: item.id == selection
+                ) { select(item.id) }
               }
+              ZStack(alignment: .topLeading) {
+                ForEach(lanes.clips) { clip in
+                  ClipView(clip: clip, height: rowHeight - 4, isSelected: clip.id == selection) {
+                    select(clip.id)
+                  }
+                  .offset(x: clip.start, y: Double(clip.lane) * rowHeight)
+                }
+              }
+              .frame(
+                width: width, height: Double(lanes.count) * rowHeight, alignment: .topLeading)
             }
-            .frame(
-              width: width, height: Double(lanes.count) * rowHeight, alignment: .topLeading)
           }
+          .scrollBounceBehavior(.basedOnSize)
+        } else {
+          // Years nobody named would look like an answer.
+          Text("Add what someone remembers about a photo, and it gets its place in time here.")
+            .font(.subheadline)
+            .foregroundStyle(Palette.secondaryText)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .scrollBounceBehavior(.basedOnSize)
         if !undated.isEmpty {
           UndatedRow(items: undated, height: rowHeight - 4, selection: selection, select: select)
         }
       }
-      .background(alignment: .topLeading) { YearLines(axis: axis) }
+      .background(alignment: .topLeading) { if hasDates { YearLines(axis: axis) } }
     }
   }
 }

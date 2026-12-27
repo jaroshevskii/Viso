@@ -41,6 +41,13 @@ struct AlbumView: View {
     )
     .navigationTitle(store.contents.album?.title ?? "")
     .inlineTitle()
+    .toolbarTitleMenu { Button("Rename", systemImage: "pencil") { store.send(.renameTapped) } }
+    .alert("Name this album", isPresented: $store.isRenaming) {
+      TextField("Name", text: $store.title)
+      Button("Save") { store.send(.renameConfirmed) }
+      Button("Cancel", role: .cancel) {}
+    }
+    .alert($store.scope(\.alert, action: \.alert))
     .sheet(item: $store.scope(\.export, action: \.export)) { ExportView(store: $0) }
     .toolbar {
       ToolbarItem(placement: .primaryAction) {

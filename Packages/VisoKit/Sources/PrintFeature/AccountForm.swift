@@ -67,20 +67,22 @@ package struct AccountForm: Sendable {
 
 struct AccountFormView: View {
   @Bindable var store: StoreOf<AccountForm>
-  @FocusState private var isAuthorFocused: Bool
+  @FocusState private var focus: Field?
+
+  fileprivate enum Field { case author, year }
 
   var body: some View {
     NavigationStack {
       Form {
         Section("Who remembers") {
-          TextField("Name", text: $store.author).focused($isAuthorFocused)
+          TextField("Name", text: $store.author).focused($focus, equals: .author)
           TextField("Relation, such as granddaughter", text: $store.relation)
         }
         Section("What they said") {
           TextField("In their own words", text: $store.statement, axis: .vertical)
             .lineLimit(2...6)
         }
-        DateSection(date: $store.date)
+        DateSection(date: $store.date, focus: $focus)
       }
       .formStyle(.grouped)
       .navigationTitle("New memory")
@@ -93,13 +95,16 @@ struct AccountFormView: View {
           Button("Save") { store.send(.saveTapped) }.disabled(store.entry == nil)
         }
       }
-      .onAppear { isAuthorFocused = true }
+      .onAppear { focus = .author }
+      // On iPad the keyboard covers the year, and Save would stay off for no visible reason.
+      .onChange(of: store.date.isKnown) { focus = store.date.isKnown ? .year : nil }
     }
   }
 }
 
 private struct DateSection: View {
   @Binding var date: DateEntry
+  let focus: FocusState<AccountFormView.Field?>.Binding
 
   var body: some View {
     Section {
@@ -116,6 +121,7 @@ private struct DateSection: View {
           TextField("Such as 1914", text: $date.yearText)
             .multilineTextAlignment(.trailing)
             .numberKeyboard()
+            .focused(focus, equals: .year)
         }
         switch date.precision {
         case .decade, .year:

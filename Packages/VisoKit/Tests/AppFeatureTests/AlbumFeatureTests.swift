@@ -110,6 +110,27 @@ private let prints = [(10, 2, 1), (11, 2, 0), (12, 3, 0)].map { id, page, positi
     await store.send(.library(.delegate(.open(UUID(99)))))
   }
 
+  @Test(arguments: [("  Mill Valley ", "Mill Valley"), ("  ", "Album")])
+  func renamedAlbumAlwaysHasAName(typed: String, stored: String) async throws {
+    let store = try await makeStore()
+    await store.send(.renameTapped) {
+      $0.title = "Album"
+      $0.isRenaming = true
+    }
+    await store.send(.binding(.set(\.title, typed))) { $0.title = typed }
+    await store.send(.renameConfirmed).finish()
+    @Dependency(\.defaultDatabase) var database
+    let title = try await database.read { db in try Album.find(album.id).fetchOne(db)?.title }
+    #expect(title == stored)
+  }
+
+  @Test func failedRenameIsShown() async {
+    let store = TestStore(initialState: AlbumFeature.State(albumID: album.id)) { AlbumFeature() }
+    store.exhaustivity = .off
+    await store.send(.failed("The disk is full."))
+    #expect(store.state.alert != nil)
+  }
+
   @Test func openedAlbumIsShown() async {
     let store = TestStore(initialState: AppFeature.State()) { AppFeature() }
     await store.send(.library(.delegate(.open(album.id)))) {
