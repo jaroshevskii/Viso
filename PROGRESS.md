@@ -8,15 +8,12 @@ Updated 27 December 2026. A new session should read this file, `PLAN.md` and `CL
 - [#4](https://github.com/jaroshevskii/Viso/pull/4): `VisoCore` with uncertain dates; lint and package tests in CI.
 - [#5](https://github.com/jaroshevskii/Viso/pull/5): plan, progress, `CLAUDE.md`.
 - [#6](https://github.com/jaroshevskii/Viso/pull/6): app skeleton: `AppFeature`, `DesignSystem`, snapshot tests on a pinned simulator. The first version of the app is gone.
-
-## In review
-
 - [#7](https://github.com/jaroshevskii/Viso/pull/7): `PageScanner`, `Persistence`, `SampleAlbum`.
 - [#8](https://github.com/jaroshevskii/Viso/pull/8): `AlbumImporter`, dates in words, `Timeline`, `PhotoViews`.
 - [#9](https://github.com/jaroshevskii/Viso/pull/9): screens: library, album page with outlines, corners moved by hand, one photo with everyone's memories, timeline.
 - [#10](https://github.com/jaroshevskii/Viso/pull/10): export as a zip with a web page, the photos, the pages and a JSON file. One UI test for the whole scenario.
 - [#11](https://github.com/jaroshevskii/Viso/pull/11): album titles can be changed, a hint in an empty timeline, the app icon.
-- README with screenshots, a demo, and two decision records.
+- [#12](https://github.com/jaroshevskii/Viso/pull/12): README with screenshots, a demo, and two decision records.
 
 ## Next
 
