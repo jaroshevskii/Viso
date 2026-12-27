@@ -53,6 +53,18 @@ extension DependencyValues {
   }
 }
 
+/// Which page stopped an import. Nothing was added to the library.
+package struct AlbumImportError: LocalizedError {
+  package let pageNumber: Int
+  package let underlying: any Error
+
+  package var errorDescription: String? {
+    underlying as? PhotoStoreError == .notAnImage
+      ? "Page \(pageNumber) isn't an image Viso can read. No pages were added."
+      : "Page \(pageNumber) couldn't be added, so none were. \(underlying.localizedDescription)"
+  }
+}
+
 /// Collects all rows first and writes them in one transaction, so a failed import leaves no album.
 private struct AlbumBuilder {
   struct Source {
@@ -78,14 +90,26 @@ private struct AlbumBuilder {
     var accounts: [Account] = []
 
     for (position, source) in sources.enumerated() {
-      let photo = try await photoStore.save(source.data())
-      let page = Page(
-        id: uuid(), albumID: album.id, position: position, title: source.title,
-        credit: source.credit, imageName: photo.name, aspectRatio: photo.aspectRatio)
+      try Task.checkCancellation()
+      let page: Page
+      var outlines: [Quad]
+      do {
+        let photo = try await photoStore.save(source.data())
+        page = Page(
+          id: uuid(), albumID: album.id, position: position, title: source.title,
+          credit: source.credit, imageName: photo.name, aspectRatio: photo.aspectRatio)
+        outlines = try await scanner.findPrints(photoStore.url(photo.name))
+      } catch is CancellationError {
+        throw CancellationError()
+      } catch {
+        throw AlbumImportError(pageNumber: position + 1, underlying: error)
+      }
       pages.append(page)
+      outlines += source.notes.compactMap { note in
+        outlines.contains { $0.contains(note.place) } ? nil : note.outline
+      }
 
-      for (index, outline) in try await scanner.findPrints(photoStore.url(photo.name)).enumerated()
-      {
+      for (index, outline) in outlines.enumerated() {
         let note = source.notes.first { outline.contains($0.place) }
         let print = Print(
           id: uuid(), pageID: page.id, position: index, title: note?.title ?? "",
@@ -103,12 +127,14 @@ private struct AlbumBuilder {
       }
     }
 
-    try await database.write { [pages, prints, accounts] db in
+    return try await database.write { [pages, prints, accounts] db in
+      // Someone may have tapped twice while the first import was still looking for prints.
+      if isSample, let existing = try Album.where(\.isSample).fetchOne(db) { return existing.id }
       try Album.insert { album }.execute(db)
       try Page.insert { pages }.execute(db)
       try Print.insert { prints }.execute(db)
       try Account.insert { accounts }.execute(db)
+      return album.id
     }
-    return album.id
   }
 }

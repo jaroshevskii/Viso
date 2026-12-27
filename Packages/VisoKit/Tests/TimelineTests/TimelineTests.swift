@@ -72,6 +72,38 @@ import VisoCore
     #expect(lanes.clips.allSatisfy { $0.width >= 40 && $0.start + $0.width <= 900 })
   }
 
+  /// Different, inside each other, equal, side by side, without an end.
+  @Test(arguments: [
+    (["1908-22", "1914"], 1), (["1908-22", "1908"], 2), (["1914", "1914", "1908"], 2),
+    (["1908", "1909"], 2), (["1906", "[1910..]"], 1), (["[..1914]", "[1908..]"], 2),
+  ])
+  func noAccountHidesAnother(dates: [String], lanes: Int) throws {
+    let marks = try item(dates).marks
+    let layout = MarkLanes(
+      marks, axis: TimelineAxis(marks.map(\.date)), width: 1000, labelWidth: 120)
+    #expect(layout.placements.count == dates.count)
+    #expect(layout.count == lanes)
+    let taken = layout.placements.map { place in
+      let label =
+        switch place.labelSide {
+        case .after: (place.end + 6)...(place.end + 6 + place.labelWidth)
+        case .before: (place.start - 6 - place.labelWidth)...(place.start - 6)
+        case .inside: place.start...place.end
+        }
+      return (
+        lane: place.lane, room: place.labelWidth,
+        range: min(place.start, label.lowerBound)...max(place.end, label.upperBound)
+      )
+    }
+    for (index, first) in taken.enumerated() {
+      #expect(first.room > 100)
+      #expect(first.range.lowerBound >= 0 && first.range.upperBound <= 1000)
+      for second in taken.dropFirst(index + 1) where second.lane == first.lane {
+        #expect(!first.range.overlaps(second.range))
+      }
+    }
+  }
+
   private func item(_ dates: [String?], settled: Int? = nil) throws -> TimelineItem {
     let printID = UUID()
     let accounts = try dates.enumerated().map { index, edtf in

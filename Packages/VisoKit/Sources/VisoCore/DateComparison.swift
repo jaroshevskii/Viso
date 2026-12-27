@@ -60,20 +60,36 @@ package enum DateComparison: Hashable, Sendable {
     case .oneDate: "One date so far"
     case .same: "They agree"
     case .compatible: "These dates can fit together"
-    case .doubtful(let gap): "\(gap.text.capitalizedFirst) apart, but someone is unsure"
-    case .contradictory(let gap): "They disagree by \(gap.text)"
+    // An unsure date may lie outside its own period, so this gap is only a rough one.
+    case .doubtful(let gap):
+      gap.roughText.map { "\($0) apart, but someone is unsure" }
+        ?? "These dates don't meet, but someone is unsure"
+    case .contradictory(let gap):
+      gap.minimumText.map { "They disagree by \($0)" } ?? "They disagree"
     }
   }
 }
 
 extension DateComparison.Gap {
-  fileprivate var text: String {
+  /// `nil` for less than a month. Two neighboring decades have no gap between them, but the dates
+  /// they stand for may be almost twenty years apart, so there is nothing to say about the size.
+  fileprivate var minimumText: String? {
     switch months {
-    case ..<1: "less than a month"
+    case ..<1: nil
     case 1: "at least a month"
     case 2..<12: "at least \(months) months"
     case 12..<24: "at least a year"
     default: "at least \(months / 12) years"
+    }
+  }
+
+  fileprivate var roughText: String? {
+    switch months {
+    case ..<1: nil
+    case 1: "About a month"
+    case 2..<12: "About \(months) months"
+    case 12..<18: "About a year"
+    default: "About \((months + 6) / 12) years"
     }
   }
 }

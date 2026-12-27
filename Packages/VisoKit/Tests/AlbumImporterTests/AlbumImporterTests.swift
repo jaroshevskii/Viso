@@ -76,8 +76,38 @@ private struct ScanFailed: Error {}
     #expect(pages.map(\.title) == ["Page 1", "Page 2"])
   }
 
-  @Test func failedImportLeavesNothingInTheDatabase() async throws {
-    await #expect(throws: ScanFailed.self) {
+  @Test func twoTapsMakeOneSample() async throws {
+    let bothAreScanning = LockIsolated(0)
+    try await withDependencies {
+      $0.pageScanner.findPrints = { _ in
+        bothAreScanning.withValue { $0 += 1 }
+        while bothAreScanning.value < 2 { await Task.yield() }
+        return []
+      }
+    } operation: {
+      async let first = importer.importSample()
+      async let second = importer.importSample()
+      let ids = try await (first, second)
+      #expect(ids.0 == ids.1)
+    }
+    #expect(try await database.read { db in try Album.fetchCount(db) } == 1)
+    #expect(try await database.read { db in try Page.fetchCount(db) } == 2)
+  }
+
+  @Test func memoriesSurviveADetectorThatFindsNothing() async throws {
+    try await withDependencies {
+      $0.pageScanner.findPrints = { _ in [] }
+    } operation: {
+      _ = try await importer.importSample()
+    }
+    let prints = try await database.read { db in try Print.fetchAll(db) }
+    #expect(prints.map(\.title) == ["Bill"])
+    let accounts = try await database.read { db in try Account.fetchAll(db) }
+    #expect(Set(accounts.map(\.author)) == ["Anna", "George"])
+  }
+
+  @Test func failedImportNamesThePageAndLeavesNothingInTheDatabase() async throws {
+    let error = await #expect(throws: AlbumImportError.self) {
       try await withDependencies {
         $0.pageScanner.findPrints = { page in
           if page.lastPathComponent == "photo-2" { throw ScanFailed() }
@@ -87,6 +117,8 @@ private struct ScanFailed: Error {}
         try await importer.importPages([Data(count: 1), Data(count: 2)])
       }
     }
+    #expect(error?.pageNumber == 2)
+    #expect(error?.underlying is ScanFailed)
     #expect(try await database.read { db in try Album.fetchCount(db) } == 0)
     #expect(try await database.read { db in try Page.fetchCount(db) } == 0)
   }

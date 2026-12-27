@@ -7,7 +7,8 @@ import VisoCore
     ("1908-07", "July 1908"), ("1908-07-05", "5 July 1908"), ("1914~", "Around 1914"),
     ("191X~", "Around the 1910s"), ("1914?", "1914, unsure"), ("1914%", "Around 1914, unsure"),
     ("[1908..1914]", "Between 1908 and 1914"), ("[..1914]", "1914 or earlier"),
-    ("[1908-22..]", "Summer 1908 or later"),
+    ("[1908-22..]", "Summer 1908 or later"), ("190X", "1900 to 1909"),
+    ("[..1914?]", "1914 (unsure) or earlier"), ("[1908?..1914]", "Between 1908 (unsure) and 1914"),
   ])
   func dateInWords(edtf: String, text: String) throws {
     #expect(try date(edtf).text == text)
@@ -20,11 +21,16 @@ import VisoCore
     (["1908", "1908-22"], "These dates can fit together"),
     // From the end of August 1908 to the start of January 1914.
     (["1908-22", "1914"], "They disagree by at least 5 years"),
-    (["1908-22", "1914~"], "At least 5 years apart, but someone is unsure"),
+    (["1908-22", "1914~"], "About 5 years apart, but someone is unsure"),
     (["1908-01", "1908-03"], "They disagree by at least a month"),
     (["1908-01", "1908-06"], "They disagree by at least 4 months"),
     (["1908-06", "1909-09"], "They disagree by at least a year"),
-    (["1908-07-05", "1908-07-06"], "They disagree by less than a month"),
+    // Nothing lies between these periods, but the days they stand for may be far apart.
+    (["1908", "1909"], "They disagree"), (["190X", "191X"], "They disagree"),
+    (["1908-22", "1908-23"], "They disagree"), (["1908-07-05", "1908-07-06"], "They disagree"),
+    (["1908?", "1909"], "These dates don't meet, but someone is unsure"),
+    (["1908?", "1910-01"], "About a year apart, but someone is unsure"),
+    (["1908?", "1910-10"], "About 2 years apart, but someone is unsure"),
     // The widest gap counts, and a certain conflict outweighs a doubtful one.
     (["1908", "1910", "1914"], "They disagree by at least 5 years"),
     (["1908", "1910", "1930~"], "They disagree by at least a year"),

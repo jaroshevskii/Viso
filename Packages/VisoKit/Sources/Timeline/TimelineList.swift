@@ -44,16 +44,11 @@ private struct Row: View {
         Text(item.isOpen ? item.comparison.text : item.dateText)
           .font(.subheadline)
           .foregroundStyle(item.isOpen ? Palette.selection : Palette.secondaryText)
-        GeometryReader { geometry in
-          ZStack(alignment: .leading) {
-            Rectangle().fill(Palette.separator).frame(height: 1)
-            ForEach(item.marks, id: \.self) { mark in
-              DateBand(mark: mark, axis: axis, width: geometry.size.width, height: 8)
-            }
-          }
-          .frame(maxHeight: .infinity)
+        ZStack {
+          Rectangle().fill(Palette.separator).frame(height: 1)
+          DateBands(marks: item.marks, axis: axis)
         }
-        .frame(height: 10)
+        .frame(height: item.isOpen ? 14 : 8)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }

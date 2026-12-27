@@ -57,6 +57,7 @@ let package = Package(
 
     .target(
       name: "Timeline", dependencies: ["DesignSystem", "Persistence", "PhotoViews", "VisoCore"]),
+    .testTarget(name: "PhotoViewsTests", dependencies: ["PhotoViews"]),
     .testTarget(name: "TimelineTests", dependencies: ["Timeline"]),
 
     .target(name: "AppFeature", dependencies: ["DesignSystem", composableArchitecture]),

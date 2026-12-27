@@ -34,11 +34,15 @@ package struct PhotoView: View {
       }
     }
     .task(id: photo) {
+      // The last photo must not stay under the next one's title.
+      phase = .loading
       do {
-        phase = .loaded(try await loader.image(photo))
-      } catch is CancellationError {
+        let image = try await loader.image(photo)
+        // Loading doesn't stop when the view moves on to another photo.
+        try Task.checkCancellation()
+        phase = .loaded(image)
       } catch {
-        phase = .failed
+        if !Task.isCancelled { phase = .failed }
       }
     }
   }

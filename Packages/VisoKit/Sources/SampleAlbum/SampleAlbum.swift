@@ -18,6 +18,9 @@ package enum SampleAlbum {
   /// that covers its place, so nothing here depends on the scanner's exact corners.
   package struct Note: Sendable {
     package let place: Quad.Point
+    /// Where the print is, for the one photo the sample can't do without. Apple's detector gives
+    /// different results on different systems, and what Anna and George said must not get lost.
+    package var outline: Quad?
     package let title: String
     package let caption: String
     package let accounts: [Account]
@@ -43,7 +46,11 @@ package enum SampleAlbum {
       image: resource("northern-california"),
       notes: [
         Note(
-          place: .init(x: 0.17, y: 0.30), title: "Bill", caption: "“Bill”",
+          place: .init(x: 0.17, y: 0.30),
+          outline: Quad(
+            topLeft: .init(x: 0.0833, y: 0.0749), topRight: .init(x: 0.2593, y: 0.0759),
+            bottomRight: .init(x: 0.2607, y: 0.5283), bottomLeft: .init(x: 0.084, y: 0.5303)),
+          title: "Bill", caption: "“Bill”",
           accounts: [
             Account(
               author: "Anna", relation: "granddaughter",

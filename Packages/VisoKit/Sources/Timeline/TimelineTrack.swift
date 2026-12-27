@@ -66,36 +66,49 @@ private struct OpenRow: View {
   let height: Double
   let isSelected: Bool
   let action: () -> Void
+  @ScaledMetric(relativeTo: .caption) private var labelWidth = 120.0
 
   var body: some View {
+    let lanes = MarkLanes(item.marks, axis: axis, width: width, labelWidth: labelWidth)
     Button(action: action) {
       ZStack(alignment: .topLeading) {
-        // The name sits where no date is: before the first band.
-        ForEach(Array(item.marks.enumerated()), id: \.offset) { index, mark in
-          let end = axis.span(of: mark.date).upperBound * width
-          DateBand(mark: mark, axis: axis, width: width, height: height - 10)
-          Text("\(item.title), \(mark.author ?? ""): \(mark.date.text)")
-            .font(.caption.weight(isSelected ? .semibold : .regular))
-            .foregroundStyle(isSelected ? Palette.selection : Palette.text)
-            .lineLimit(1)
-            .frame(maxWidth: room(after: index, end: end), alignment: .leading)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(height: height - 10)
-            .offset(x: end + 6)
+        ForEach(lanes.placements) { placement in
+          DateBand(mark: placement.mark, width: placement.width, height: height - 10)
+            .offset(x: placement.start)
+            .overlay(alignment: .topLeading) { label(placement) }
+            .offset(y: Double(placement.lane) * height)
         }
       }
-      .frame(width: width, height: height, alignment: .leading)
+      .frame(width: width, height: Double(lanes.count) * height, alignment: .topLeading)
       .contentShape(.rect)
     }
     .buttonStyle(.plain)
     .timelineAccessibility(item, isSelected: isSelected)
   }
 
-  /// The space between a band and the next one to its right.
-  private func room(after index: Int, end: Double) -> Double {
-    let next = item.marks.map { axis.span(of: $0.date).lowerBound * width }.filter { $0 > end }
-      .min()
-    return max(0, (next ?? width) - end - 12)
+  private func label(_ placement: MarkLanes.Placement) -> some View {
+    let mark = placement.mark
+    let isInside = placement.labelSide == .inside
+    let color = isInside ? Palette.surround : isSelected ? Palette.selection : Palette.text
+    let x =
+      switch placement.labelSide {
+      case .after: placement.end + 6
+      case .before: placement.start - placement.labelWidth - 6
+      case .inside: placement.start + 6
+      }
+    return Text("\(item.title), \(mark.author ?? ""): \(mark.date.text)")
+      .font(.caption.weight(isSelected ? .semibold : .regular))
+      .foregroundStyle(color)
+      .lineLimit(1)
+      .padding(.horizontal, isInside && !mark.date.isSure ? 4 : 0)
+      .background(
+        isInside && !mark.date.isSure ? AnyShapeStyle(Palette.text) : AnyShapeStyle(.clear)
+      )
+      .frame(
+        width: placement.labelWidth, height: height - 10,
+        alignment: placement.labelSide == .before ? .trailing : .leading
+      )
+      .offset(x: x)
   }
 }
 
@@ -104,6 +117,8 @@ private struct ClipView: View {
   let height: Double
   let isSelected: Bool
   let action: () -> Void
+
+  private var isSure: Bool { clip.item.marks.allSatisfy(\.date.isSure) }
 
   var body: some View {
     Button(action: action) {
@@ -114,11 +129,15 @@ private struct ClipView: View {
         }
       }
       .frame(width: clip.width - 2, height: height, alignment: .leading)
-      .background(Palette.clip)
+      .background(Palette.clip.opacity(isSure ? 1 : 0.5))
       .clipShape(.rect(cornerRadius: 3))
       .overlay {
         if isSelected {
           RoundedRectangle(cornerRadius: 3).strokeBorder(Palette.selection, lineWidth: 2)
+        } else if !isSure {
+          RoundedRectangle(cornerRadius: 3)
+            .strokeBorder(
+              Palette.secondaryText, style: StrokeStyle(lineWidth: 1.5, dash: DateBand.unsureDash))
         }
       }
       .contentShape(.rect)
@@ -165,7 +184,7 @@ extension View {
   func timelineAccessibility(_ item: TimelineItem, isSelected: Bool) -> some View {
     accessibilityElement(children: .ignore)
       .accessibilityLabel(item.title)
-      .accessibilityValue(item.dateText)
+      .accessibilityValue(item.isOpen ? "\(item.comparison.text). \(item.dateText)" : item.dateText)
       .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
   }
 }

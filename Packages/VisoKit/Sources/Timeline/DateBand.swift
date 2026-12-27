@@ -21,10 +21,7 @@ package struct DateRuler: View {
     GeometryReader { geometry in
       ZStack(alignment: .topLeading) {
         YearLines(axis: axis).frame(height: height)
-        ForEach(marks, id: \.self) { mark in
-          DateBand(mark: mark, axis: axis, width: geometry.size.width, height: height - 14)
-            .offset(y: 7)
-        }
+        DateBands(marks: marks, axis: axis).frame(height: height - 14).offset(y: 7)
         YearLabels(axis: axis, width: geometry.size.width).offset(y: height + 2)
       }
     }
@@ -33,24 +30,43 @@ package struct DateRuler: View {
   }
 }
 
-struct DateBand: View {
-  let mark: TimelineItem.Mark
+/// Several people's dates in a space of fixed height. Overlapping bands share the height.
+struct DateBands: View {
+  let marks: [TimelineItem.Mark]
   let axis: TimelineAxis
+
+  var body: some View {
+    GeometryReader { geometry in
+      let lanes = MarkLanes(marks, axis: axis, width: geometry.size.width)
+      let laneHeight = geometry.size.height / Double(max(1, lanes.count))
+      ForEach(lanes.placements) { placement in
+        DateBand(
+          mark: placement.mark, width: placement.width,
+          height: laneHeight - (lanes.count > 1 ? 1 : 0)
+        )
+        .offset(x: placement.start, y: Double(placement.lane) * laneHeight)
+      }
+    }
+  }
+}
+
+struct DateBand: View {
+  /// A dashed edge says "not sure" without relying on a paler color alone.
+  static let unsureDash: [CGFloat] = [4, 3]
+
+  let mark: TimelineItem.Mark
   let width: Double
   let height: Double
 
   var body: some View {
-    let span = axis.span(of: mark.date)
     let shape = RoundedRectangle(cornerRadius: min(3, height / 2))
     shape
       .fill(color.opacity(mark.date.isSure ? 1 : 0.35))
-      // A dashed edge says "not sure" without relying on the paler color alone.
       .strokeBorder(
         color,
-        style: StrokeStyle(lineWidth: 1.5, dash: mark.date.isSure ? [] : [4, 3])
+        style: StrokeStyle(lineWidth: 1.5, dash: mark.date.isSure ? [] : Self.unsureDash)
       )
-      .frame(width: max(5, (span.upperBound - span.lowerBound) * width), height: height)
-      .offset(x: span.lowerBound * width)
+      .frame(width: width, height: height)
   }
 
   private var color: AdaptiveColor {
