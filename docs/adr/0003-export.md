@@ -15,8 +15,9 @@ One zip with four things:
 - `album.json` with every memory and its author, for programs. Dates are EDTF text. The file has a
   version number.
 - `photos/`, cut out and straightened, with the title and all memories in the IPTC fields. The date
-  field is filled only when people agreed on an exact day, because it can't say "summer 1908".
-- `pages/`, the stored page files, byte for byte.
+  field is filled only for an exact day that is agreed, settled or the only one given, because it
+  can't say "summer 1908".
+- `pages/`, the stored page files, byte for byte. The GPS position is removed when a page is added.
 
 The system builds the archive (`NSFileCoordinator` with `.forUploading`), so there is no zip library.
 
@@ -30,4 +31,6 @@ The system builds the archive (`NSFileCoordinator` with `.forUploading`), so the
 ## Consequences
 
 - There is no import of the zip yet. `formatVersion` is there for it.
+- File names inside the zip are ASCII. Other systems read "й" differently, and links would break.
+- The page files keep the camera's owner name and serial number if the original had them.
 - The web page shows photos from the `photos` folder, so it has to stay next to it.

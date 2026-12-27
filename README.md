@@ -11,7 +11,7 @@ shows both.
 
 [![CI](https://github.com/jaroshevskii/Viso/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jaroshevskii/Viso/actions/workflows/ci.yml)
 
-**[Watch the demo (DEMO_SECONDS s)](docs/media/demo.mp4)**
+**[Watch the demo (35 s)](docs/media/demo.mp4)**
 
 ## What it does
 
@@ -24,7 +24,8 @@ Nobody's version is overwritten. The family can settle on one date, and the othe
 
 **Puts everything on a timeline.** Photos with a dispute come first, one band per person.
 
-**Exports a zip that needs no app.** A web page, the cut-out photos, the untouched pages, and JSON with every memory.
+**Exports a zip that needs no app.** A web page, the cut-out photos, the whole pages without their GPS position,
+and JSON with every memory.
 
 Everything stays on the device. There is no account and no server.
 
@@ -65,7 +66,7 @@ Three places worth reading:
 
 ## Tests
 
-- TEST_COUNT package tests on macOS. Reducers run in a `TestStore` against a real in-memory database.
+- 109 package tests on macOS. Reducers run in a `TestStore` against a real in-memory database.
 - Snapshots in light, dark and large text, in iPhone and iPad layouts, on one pinned simulator.
 - One UI test that walks the whole way: open the sample, add a memory, settle a date, export, relaunch.
 

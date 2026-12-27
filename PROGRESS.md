@@ -14,12 +14,16 @@ Updated 27 December 2026. A new session should read this file, `PLAN.md` and `CL
 - [#7](https://github.com/jaroshevskii/Viso/pull/7): `PageScanner`, `Persistence`, `SampleAlbum`.
 - [#8](https://github.com/jaroshevskii/Viso/pull/8): `AlbumImporter`, dates in words, `Timeline`, `PhotoViews`.
 - [#9](https://github.com/jaroshevskii/Viso/pull/9): screens: library, album page with outlines, corners moved by hand, one photo with everyone's memories, timeline.
-- Export as a zip with a web page, the photos, the original pages and a JSON file. One UI test for the whole scenario.
+- [#10](https://github.com/jaroshevskii/Viso/pull/10): export as a zip with a web page, the photos, the pages and a JSON file. One UI test for the whole scenario.
+- [#11](https://github.com/jaroshevskii/Viso/pull/11): album titles can be changed, a hint in an empty timeline, the app icon.
+- README with screenshots, a demo video, and two decision records.
 
 ## Next
 
-1. README with screenshots, demo video.
+1. Run the app on a real iPhone and iPad.
 2. A page that can't be read stops the whole import. Let the other pages through and retry the bad one, as `PLAN.md` says.
+3. The stored pages lose the GPS position but keep the camera's owner name and serial number. Decide what an export should carry.
+4. Read an exported zip back in.
 
 Not now: sync, glare removal, dictation, Mac.
 
@@ -30,5 +34,9 @@ Not now: sync, glare removal, dictation, Mac.
 ## Not verified yet
 
 - The app on a real device.
+- The detector on iOS 26.
+- VoiceOver, tried by a person who uses it.
+- An iPad window that is resized while a photo is open.
+- The exported web page on Windows and Linux.
 - Anything on glossy prints.
 - `main` is not protected, so CI does not yet block a merge by itself.
