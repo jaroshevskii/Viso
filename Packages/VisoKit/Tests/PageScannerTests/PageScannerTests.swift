@@ -94,6 +94,44 @@ import VisoCore
     }
   }
 
+  @Test func grayPageKeepsItsTone() async throws {
+    let space = try #require(CGColorSpace(name: CGColorSpace.genericGrayGamma2_2))
+    let color = try await cutOutColor(of: [180], in: space)
+    #expect(abs(color.x - 180) <= 2)
+  }
+
+  /// `scanner.icc` is made up. Like the profiles of real scanners, it can be read but not written.
+  @Test func pageWithAScannerProfileCanBeCutOut() async throws {
+    let profile = try #require(Bundle.module.url(forResource: "scanner", withExtension: "icc"))
+    let space = try #require(CGColorSpace(iccData: try Data(contentsOf: profile) as CFData))
+    #expect(space.model == .rgb && !space.supportsOutput)
+    _ = try await cutOutColor(of: [200, 150, 100, 255], in: space)
+  }
+
+  /// Saves a page of one color and returns the color in the middle of a print cut out of it.
+  private func cutOutColor(of pixel: [UInt8], in space: CGColorSpace) async throws -> SIMD3<Float> {
+    let bytes = Data(repeatElement(pixel, count: 400 * 400).joined())
+    let alpha: CGImageAlphaInfo = pixel.count == 1 ? .none : .noneSkipLast
+    let provider = try #require(CGDataProvider(data: bytes as CFData))
+    let page = try #require(
+      CGImage(
+        width: 400, height: 400, bitsPerComponent: 8, bitsPerPixel: 8 * pixel.count,
+        bytesPerRow: 400 * pixel.count, space: space,
+        bitmapInfo: CGBitmapInfo(rawValue: alpha.rawValue),
+        provider: provider, decode: nil,
+        shouldInterpolate: false, intent: .defaultIntent))
+    let file = URL.temporaryDirectory.appending(path: "\(UUID()).tiff")
+    defer { try? FileManager.default.removeItem(at: file) }
+    let destination = try #require(
+      CGImageDestinationCreateWithURL(file as CFURL, UTType.tiff.identifier as CFString, 1, nil))
+    CGImageDestinationAddImage(destination, page, nil)
+    #expect(CGImageDestinationFinalize(destination))
+
+    let print = Quad(x: 0.1, y: 0.1, width: 0.5, height: 0.5)
+    let image = try PageImage(await PageScanner.liveValue.straighten(file, print, 200))
+    return try #require(image.color(x: 100, y: 100))
+  }
+
   @Test func damagedPageIsAnError() async throws {
     let file = URL.temporaryDirectory.appending(path: UUID().uuidString)
     try Data("not an image".utf8).write(to: file)
