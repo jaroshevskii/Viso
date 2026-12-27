@@ -65,12 +65,17 @@ struct AlbumWebPage {
     let years = axis.labelledYears(minimumSpacing: 0.12).map { year in
       "<span style=\"left:\(percent(axis.position(ofYear: year)))\">\(year)</span>"
     }
-    let marks = item.marks.map { mark in
-      let span = axis.span(of: mark.date)
-      let color = mark.author == nil ? "agreed" : "a\(mark.accountIndex % Palette.accounts.count)"
+    // A thousandth of the width is fine enough, and overlapping dates get rows of their own.
+    let lanes = MarkLanes(item.marks, axis: axis, width: 1000)
+    let height = 1.3 / Double(lanes.count)
+    let marks = lanes.placements.map { place in
+      let color =
+        place.mark.author == nil
+        ? "agreed" : "a\(place.mark.accountIndex % Palette.accounts.count)"
       return """
-        <i class="\(color)" style="left:\(percent(span.lowerBound));\
-        width:\(percent(span.upperBound - span.lowerBound))"></i>
+        <i class="\(color)\(place.mark.date.isSure ? "" : " unsure")" \
+        style="left:\(percent(place.start / 1000));width:\(percent(place.width / 1000));\
+        top:\(rem(0.35 + Double(place.lane) * height));height:\(rem(height - 0.05))"></i>
         """
     }
     return "<div class=\"ruler\" aria-hidden=\"true\">\((years + marks).joined())</div>"
@@ -101,6 +106,10 @@ struct AlbumWebPage {
     String(format: "%.2f%%", locale: Locale(identifier: "en_US_POSIX"), share * 100)
   }
 
+  private func rem(_ value: Double) -> String {
+    String(format: "%.2frem", locale: Locale(identifier: "en_US_POSIX"), value)
+  }
+
   private static let style: String = {
     func colors(_ value: KeyPath<AdaptiveColor, String>) -> String {
       let named = [
@@ -129,7 +138,8 @@ struct AlbumWebPage {
       .ruler{position:relative;height:3.2rem;margin:1rem 0}
       .ruler span{position:absolute;top:0;height:100%;padding:1.9rem 0 0 .3rem;\
       border-left:1px solid var(--line);font-size:.75rem;color:var(--second)}
-      .ruler i{position:absolute;top:.35rem;height:1.3rem;min-width:4px;border-radius:3px}
+      .ruler i{position:absolute;border-radius:3px}
+      .ruler .unsure{opacity:.6;outline:1.5px dashed var(--text);outline-offset:-1.5px}
       .agreed{background:var(--second)}
       blockquote{margin:1rem 0;padding-left:.8rem;border-left:4px solid}blockquote p{margin:.15rem 0}
       main+h2{margin:2.5rem 0 1rem}figure{margin:0 0 2rem}figure img{width:100%}

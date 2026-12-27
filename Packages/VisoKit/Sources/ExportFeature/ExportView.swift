@@ -35,6 +35,7 @@ package struct ExportView: View {
         }
       }
     }
+    .presentationBackground(Palette.pane)
     .task { await store.send(.task).finish() }
   }
 }
@@ -76,6 +77,7 @@ private struct Row: View {
   let symbol: String
   let title: LocalizedStringKey
   let detail: LocalizedStringKey
+  @ScaledMetric private var iconWidth = 26.0
 
   var body: some View {
     Label {
@@ -85,6 +87,8 @@ private struct Row: View {
       }
     } icon: {
       Image(systemName: symbol).foregroundStyle(Palette.secondaryText)
+        // Symbols differ in width, and the text beside them should line up.
+        .frame(width: iconWidth)
     }
     .accessibilityElement(children: .combine)
   }

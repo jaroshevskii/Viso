@@ -118,6 +118,24 @@ import VisoCore
     #expect(html.contains("&lt;b&gt;Tom &amp; &quot;Ann&quot;&lt;/b&gt;"))
   }
 
+  @Test func overlappingDatesHaveTheirOwnRows() throws {
+    let page = Page(id: UUID(1), albumID: UUID(2), imageName: "page", aspectRatio: 1)
+    let print = Print(
+      id: UUID(3), pageID: page.id, outline: Quad(x: 0, y: 0, width: 1, height: 1))
+    let accounts = ["1908", "1908-22?"].enumerated().map { index, date in
+      Account(
+        id: UUID(4 + index), printID: print.id, author: "A", date: HistoricalDate(edtf: date),
+        createdAt: .distantPast)
+    }
+    let html = AlbumWebPage(
+      title: "Album", note: "",
+      photos: [PhotoToExport(page: page, print: print, accounts: accounts, image: "photos/1.jpg")],
+      pages: []
+    ).html
+    #expect(html.contains("top:0.35rem") && html.contains("top:1.00rem"))
+    #expect(html.contains("class=\"a1 unsure\""))
+  }
+
   @Test(arguments: [
     ("Bill", "Bill"), ("../../etc: passwd?", "etc passwd"), ("", "Untitled"), ("🙂", "Untitled"),
     ("Київ, 1914", "Київ 1914"),
