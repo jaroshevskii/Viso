@@ -16,23 +16,12 @@ env:
   DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
 
 jobs:
-  # One job: hosted Macs with Xcode 27 are scarce, and a job that finds none fails after 15 minutes.
-  package:
-    name: Lint and package tests
+  # One job: hosted Macs with Xcode 27 are scarce, and a job that finds none is cancelled after
+  # 15 minutes.
+  mac:
+    name: Lint, package, app and snapshot tests
     runs-on: xcode-27
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: make lint
-      - run: make test-package
-        if: ${{ !cancelled() }}
-
-  app:
-    name: App and snapshot tests
-    runs-on: xcode-27
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       # A missing reference image is a failure here, never a new recording.
       TEST_RUNNER_SNAPSHOT_TESTING_RECORD: never
@@ -40,7 +29,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - run: make lint
+      - run: make test-package
+        if: ${{ !cancelled() }}
       - run: make test-app
+        if: ${{ !cancelled() }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ failure() }}
         with:
@@ -52,7 +45,7 @@ jobs:
   ci-gate:
     name: CI gate
     if: always()
-    needs: [package, app]
+    needs: [mac]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
