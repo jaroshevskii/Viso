@@ -145,16 +145,20 @@ import VisoCore
     }
   }
 
-  /// Runs Apple's detector, so a new OS version can change the result.
-  @Test func findsMostPrintsInTheSampleAlbum() async throws {
-    for page in SampleAlbum.pages {
-      let prints = try await PageScanner.liveValue.findPrints(page.image)
-      let found = page.notes.filter { note in prints.contains { $0.contains(note.place) } }
-      print(page.title, "found", found.map(\.title), "of", page.notes.count, "with", prints.count)
-      #expect(found.count >= page.notes.count - 1)
-      #expect(prints.count <= page.notes.count)
+  #if os(iOS)
+    // Runs Apple's detector, and its answer depends on the OS. On the first page macOS 27.3 and
+    // iOS 27.2 find four of the five photos, macOS 27.0.1 only three. So this test runs where the
+    // app does: `make test-app` starts it on the simulator that the snapshots are pinned to.
+    @Test func findsMostPrintsInTheSampleAlbum() async throws {
+      for page in SampleAlbum.pages {
+        let prints = try await PageScanner.liveValue.findPrints(page.image)
+        let found = page.notes.filter { note in prints.contains { $0.contains(note.place) } }
+        print(page.title, "found", found.map(\.title), "of", page.notes.count, "with", prints.count)
+        #expect(found.count >= page.notes.count - 1)
+        #expect(prints.count <= page.notes.count)
+      }
     }
-  }
+  #endif
 
   @Test func sampleDatesAndPlacesAreValid() {
     let page = Quad(x: 0, y: 0, width: 1, height: 1)
