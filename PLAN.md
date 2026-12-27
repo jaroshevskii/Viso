@@ -52,7 +52,7 @@ apps, so this is not a claim to be first.
 
 ## 2. Evidence so far
 
-All probes used synthetic data and throwaway code.
+All probes used throwaway code, and synthetic data unless a row says otherwise.
 
 | Probe | Result |
 |---|---|
@@ -67,12 +67,13 @@ All probes used synthetic data and throwaway code.
 | JPEG metadata written with ImageIO | Title, Cyrillic caption, names and a full date read back exactly; pixels unchanged; GPS removed |
 | The year `1984` alone in the standard date field | ImageIO adds 1 January 1984 to other fields, so partial dates must not be written there |
 | Choosing prints, 300 rendered pages with real Vision output | Vision's rectangles alone: recall 0.79. With our edge refinement: 0.86. Skewed corners are the main error |
+| Choosing prints on 24 real archive pages, 112 prints labelled by an AI model and checked by no person | Our selection: precision 0.81, recall 0.69. Taking the largest rectangles first: 0.81 and 0.70, so the simple rule is used. Edge refinement cut the median corner error from 6.7 to 2.0 pixels on a page 1,500 pixels wide |
 | Glare removal from four aligned 12 MP shots, Mac | Error 42.9 for one shot, 2.4 for our Metal kernel, 3.6 for Core Image's minimum filter. 2.2 ms of GPU time |
 | HEIC written with ImageIO, macOS | Front and back of a print fit in one file, each with its own title and EDTF date; metadata can be edited without changing pixels. One edit call changes both images, so each side must be written separately. A mask under our own type was dropped without an error |
 | Searching 100,000 image hashes | Swift 38 µs, C++ 34 µs at `-O2`. No reason to use C++ |
 | Ukrainian on macOS 27.3 | Printed text read correctly in three lines; dictation supported after a download; Apple's language model does not support it |
 
-**Not verified:** real album pages, handwriting (Cyrillic above all), radio behaviour and the local network
+**Not verified:** handwriting (Cyrillic above all), radio behaviour and the local network
 permission on real iPhones, and demand.
 
 ## 3. Problems found in the original code
@@ -100,9 +101,12 @@ A pattern search of the git history found no secrets.
 | 4 | **Open export.** Files that stay readable without Viso | File formats, metadata, round-trip tests |
 | 5 | **Glare removal.** Several shots of a glossy print become one clean image | Metal, registration, memory limits |
 | 6 | **Sync.** Pair by scanning QR codes, then exchange changes directly, then photos in resumable chunks | Distributed data, Network framework, security |
-| 7 | **Optional models.** Someone who wants to dictate memories can agree during onboarding, and the speech model downloads ahead of time. Otherwise the app asks when they first need it. Every screen shows the same download | Shared state, concurrency, recovery |
+| 7 | **Dictation**, with Apple's speech model only. Someone can agree to its download during onboarding; otherwise the app asks when they first need it. Every screen shows the same download. Other models wait until one is clearly better | Shared state, concurrency, recovery |
 | 8 | **Sample album.** "Try a sample album" sits next to "Import" on the first screen. A few public-domain pages with invented, clearly labelled accounts ship inside the app, so it opens at once and offline. The first change shows that this is a sample; one tap removes it all | First-run experience, data isolation |
 | 9 | **Private entries.** An entry marked "only me" reaches the author's own devices and nobody else | Privacy enforced by data flow, proven by tests |
+
+Finding prints will always miss some: the best result above leaves about 30 of 100. Moving corners and adding a print
+by hand are therefore main features, not a fallback.
 
 **First finished slice:** sample album, album page, separate prints, two conflicting accounts, timeline, export opened in
 another program. Glare removal and sync start only after it works from end to end. Glare removal also needs a
@@ -194,7 +198,7 @@ Thin Xcode app target plus one local Swift package. Tuist is not justified for o
 | `DesignSystem` | nothing | Tokens, components, previews |
 | `AlbumExport` | `VisoCore` | JPEG metadata, HTML album, JSON |
 | `AlbumFeature` | Core, Persistence, PageScanner, AlbumExport, DesignSystem, TCA | Pages, import, grid, export |
-| `ModelAssets` | Dependencies | Optional downloads: consent, one shared state per model, verification |
+| `ModelAssets` | Dependencies | The speech model: consent and one shared download state |
 | `MemoryFeature` | Core, Persistence, ModelAssets, DesignSystem, TCA | One photo, memories, disagreements |
 | `TimelineFeature` | Core, Persistence, DesignSystem, TCA | Timeline, tray, search by overlapping dates |
 | `SyncFeature` | Core, NearbySync, DesignSystem, TCA | Pairing and progress |
@@ -202,7 +206,8 @@ Thin Xcode app target plus one local Swift package. Tuist is not justified for o
 
 Features never import each other; `AppFeature` passes IDs. `package` access inside, `public` only for the app target.
 
-**Data.** Every shared change is an operation: ID, author device, logical time, target, value. The operation and
+**Data.** The first slice stores albums, pages, prints and accounts, and never overwrites one account with another.
+Once sync starts, every shared change becomes an operation: ID, author device, logical time, target, value. The operation and
 the visible row are written in one transaction. Concurrent values are both kept. Photos are files named by
 their SHA-256 hash, with location metadata removed. A later migration adds chunk tracking.
 
@@ -226,7 +231,8 @@ the connection uses mutual TLS 1.3 from Apple's frameworks. CryptoKit provides h
 is an actor; image work runs off the main actor with a measured limit.
 
 **UI.** Neutral surfaces so the photos lead. System text styles. Liquid Glass on bars, sheets and the
-import button, never on photos or cards. The owner picks one of two or three visual directions before screens are built.
+import button, never on photos or cards. Of three directions tried on a real album page, an editing suite was chosen:
+pages, viewer, inspector and timeline in fixed panes, with one color for the selection and one per person.
 
 ### Versions, checked in the official repositories
 
@@ -254,8 +260,8 @@ Lint and formatting use the `swift format` shipped with Xcode. Minimum iOS stays
 | By hand | Two phones, real pages; results published as counts |
 
 CI runs on the GitHub `xcode-27` image (Xcode 27.2, free for public repositories). Today it runs lint with
-the package tests, and a build, behind one `ci-gate`. iOS tests with snapshots and UI tests join as those parts
-are written. Actions are pinned by commit.
+the package tests, and the app with its snapshot tests, behind one `ci-gate`. UI tests join when there is a
+scenario to test. Actions are pinned by commit.
 CI never records snapshots and never calls a language model.
 
 **Page detection:** precision and recall on real pages, published with counts and failures.
