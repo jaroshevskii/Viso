@@ -18,8 +18,9 @@ struct PhotoFile {
     title = photo.print.displayTitle
     let accounts = photo.accounts.map { account in
       let date = account.date.map { " (\($0.text))" } ?? ""
-      return account.statement.isEmpty
-        ? "\(account.author)\(date)" : "\(account.author)\(date): \(account.statement)"
+      let author = [account.author, account.relation].filter { !$0.isEmpty }
+        .joined(separator: ", ")
+      return author + date + (account.statement.isEmpty ? "" : ": \(account.statement)")
     }
     description = ([photo.print.caption, item.heading].filter { !$0.isEmpty } + accounts)
       .joined(separator: "\n")

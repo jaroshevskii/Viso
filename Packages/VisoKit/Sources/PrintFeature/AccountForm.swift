@@ -159,7 +159,7 @@ private struct DateSection: View {
 extension DateEntry {
   fileprivate var yearText: String {
     get { year.map(String.init) ?? "" }
-    set { year = Int(newValue.prefix(4)) }
+    set { year = Int(newValue.filter(\.isWholeNumber).prefix(4)) }
   }
 }
 
