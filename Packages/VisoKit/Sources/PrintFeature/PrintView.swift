@@ -22,7 +22,9 @@ package struct PrintView: View {
 
   package var body: some View {
     Group {
-      if let details = store.details {
+      if let error = store.$details.loadError {
+        ReadErrorView(error)
+      } else if let details = store.details {
         PrintContent(details: details, style: style, store: store)
       } else {
         ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)

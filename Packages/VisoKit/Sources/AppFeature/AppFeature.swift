@@ -24,6 +24,8 @@ struct AppFeature: Sendable {
     Reduce { state, action in
       switch action {
       case .library(.delegate(.open(let id))):
+        // An import can finish while the person is writing something in another album.
+        guard state.album == nil else { return .none }
         state.album = AlbumFeature.State(albumID: id)
         return .none
       case .album, .library:

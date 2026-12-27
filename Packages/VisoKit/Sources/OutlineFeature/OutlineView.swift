@@ -23,6 +23,8 @@ package struct OutlineView: View {
         ForEach(Quad.Corner.allCases, id: \.self) { corner in
           CornerHandle(corner: corner, position: store.outline[corner], geometry: geometry) {
             store.send(.cornerMoved(corner, to: $0))
+          } release: {
+            store.send(.cornerReleased, animation: .default)
           }
         }
       }
@@ -66,6 +68,7 @@ private struct CornerHandle: View {
   let position: Quad.Point
   let geometry: PageGeometry
   let move: (Quad.Point) -> Void
+  let release: () -> Void
 
   /// Where the corner was when the finger came down. The finger rarely hits the exact corner, so
   /// the corner follows its movement, not its position.
@@ -92,6 +95,7 @@ private struct CornerHandle: View {
               geometry.pagePoint(
                 CGPoint(x: from.x + drag.translation.width, y: from.y + drag.translation.height)))
           }
+          .onEnded { _ in release() }
       )
       .accessibilityElement()
       .accessibilityLabel(corner.label)
@@ -108,7 +112,10 @@ private struct CornerHandle: View {
 
   /// One percent of the page at a time.
   private func nudge(_ name: String, x: Double, y: Double) -> some View {
-    Button(name) { move(.init(x: position.x + x / 100, y: position.y + y / 100)) }
+    Button(name) {
+      move(.init(x: position.x + x / 100, y: position.y + y / 100))
+      release()
+    }
   }
 }
 

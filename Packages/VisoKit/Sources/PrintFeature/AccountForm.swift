@@ -111,7 +111,9 @@ private struct DateSection: View {
           }
         }
         LabeledContent("Year") {
-          TextField("Year", value: $date.year, format: .number.grouping(.never))
+          // A number format would keep the old year until the field loses focus, and Save can be
+          // tapped before that.
+          TextField("Such as 1914", text: $date.yearText)
             .multilineTextAlignment(.trailing)
             .numberKeyboard()
         }
@@ -138,9 +140,20 @@ private struct DateSection: View {
       Text("When")
     } footer: {
       if date.isKnown {
-        Text(date.date.map { "Saved as: \($0.text)" } ?? "This date doesn't exist.")
+        if let value = date.date {
+          Text("Saved as: \(value.text)")
+        } else {
+          Text(date.year == nil ? "Enter the year." : "This date doesn't exist.")
+        }
       }
     }
+  }
+}
+
+extension DateEntry {
+  fileprivate var yearText: String {
+    get { year.map(String.init) ?? "" }
+    set { year = Int(newValue.prefix(4)) }
   }
 }
 

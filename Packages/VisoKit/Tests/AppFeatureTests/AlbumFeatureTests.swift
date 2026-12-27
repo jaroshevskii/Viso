@@ -79,6 +79,31 @@ private let prints = [(10, 2, 1), (11, 2, 0), (12, 3, 0)].map { id, page, positi
     await store.send(.print(.presented(.delegate(.deleted)))) { $0.print = nil }
   }
 
+  @Test func editorClosesWithItsPhoto() async throws {
+    let store = try await makeStore()
+    await store.send(.printTapped(UUID(10)))
+    await store.send(.print(.presented(.editOutlineTapped)))
+    await store.receive(\.print.presented.delegate.editOutline)
+    await store.send(.print(.presented(.delegate(.deleted)))) {
+      $0.outline = nil
+      $0.print = nil
+    }
+  }
+
+  @Test func anotherPageClosesTheEditor() async throws {
+    let store = try await makeStore()
+    await store.send(.addPhotoTapped)
+    await store.send(.pageTapped(pages[1].id)) { $0.outline = nil }
+  }
+
+  @Test func finishedImportDoesNotReplaceTheOpenAlbum() async {
+    var state = AppFeature.State()
+    state.album = AlbumFeature.State(albumID: album.id)
+    state.album?.selectedPageID = pages[1].id
+    let store = TestStore(initialState: state) { AppFeature() }
+    await store.send(.library(.delegate(.open(UUID(99)))))
+  }
+
   @Test func openedAlbumIsShown() async {
     let store = TestStore(initialState: AppFeature.State()) { AppFeature() }
     await store.send(.library(.delegate(.open(album.id)))) {

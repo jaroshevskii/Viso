@@ -44,6 +44,17 @@ import VisoCore
 
   @Test(arguments: [Look.light, .dark])
   func wideAlbum(look: Look) async throws {
+    try await assertWideAlbum(look: look, size: CGSize(width: 1210, height: 834))
+  }
+
+  /// An 11-inch iPad held upright: too narrow for the page column, too wide for the iPhone layout.
+  @Test func uprightAlbum() async throws {
+    try await assertWideAlbum(look: .dark, size: CGSize(width: 834, height: 1210))
+  }
+
+  private func assertWideAlbum(
+    look: Look, size: CGSize, testName: String = #function
+  ) async throws {
     try await withSampleAlbum { album in
       var state = AlbumFeature.State(albumID: album)
       state.print = PrintFeature.State(printID: try printID("Bill"))
@@ -54,7 +65,7 @@ import VisoCore
         AlbumView(store: store).environment(\.horizontalSizeClass, .regular)
       }
       .environment(\.photoLoader, photoLoader)
-      try await assertScreen(view, look: look, size: CGSize(width: 1210, height: 834))
+      try await assertScreen(view, look: look, size: size, testName: testName)
     }
   }
 

@@ -6,10 +6,11 @@ package struct DateEntry: Hashable, Sendable {
     case decade, year, season, month, day
   }
 
-  /// Whether the person knows a date at all.
-  package var isKnown = true
+  /// Whether the person named a date at all. Off until someone says so, because a date that is
+  /// filled in by itself would become part of the family's story.
+  package var isKnown = false
   package var precision = Precision.year
-  package var year = 1910
+  package var year: Int?
   package var season = HistoricalDate.Season.summer
   package var month = 6
   package var day = 1
@@ -19,7 +20,7 @@ package struct DateEntry: Hashable, Sendable {
 
   /// The date, or `nil` if it's unknown or doesn't exist, such as 30 February.
   package var date: HistoricalDate? {
-    guard isKnown else { return nil }
+    guard isKnown, let year else { return nil }
     let value: HistoricalDate.Precision? =
       switch precision {
       case .decade: .decade(year / 10 * 10)

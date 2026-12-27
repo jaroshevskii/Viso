@@ -5,6 +5,10 @@ import Persistence
 import SQLiteData
 import VisoCore
 
+private struct PhotoRemoved: LocalizedError {
+  var errorDescription: String? { "The photo has been removed." }
+}
+
 /// Adds a photo the scanner missed, or moves the corners of one it found.
 @Reducer
 package struct OutlineFeature: Sendable {
@@ -46,6 +50,7 @@ package struct OutlineFeature: Sendable {
     case alert(PresentationAction<Never>)
     case cancelTapped
     case cornerMoved(Quad.Corner, to: Quad.Point)
+    case cornerReleased
     case failed(String)
     case saveTapped
     case delegate(Delegate)
@@ -74,6 +79,11 @@ package struct OutlineFeature: Sendable {
         state.outline = state.outline.moving(corner, to: onPage) ?? state.outline
         return .none
 
+      case .cornerReleased:
+        // A print that was found only in part needs room to grow past the old margin.
+        if state.printID != nil { state.region = State.region(around: state.outline) }
+        return .none
+
       case .failed(let message):
         state.alert = AlertState {
           TextState("The outline wasn't saved")
@@ -99,6 +109,7 @@ package struct OutlineFeature: Sendable {
               try Print.find(id).update {
                 $0.outline = #bind(outline, as: Quad.JSONRepresentation.self)
               }.execute(db)
+              guard db.changesCount == 1 else { throw PhotoRemoved() }
             }
           }
           await send(.delegate(.saved(id)))

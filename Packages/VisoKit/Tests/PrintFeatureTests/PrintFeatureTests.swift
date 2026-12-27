@@ -45,6 +45,9 @@ private let george = Account(
     await store.send(.newAccount(.presented(.binding(.set(\.author, " George "))))) {
       $0.newAccount?.author = " George "
     }
+    await store.send(.newAccount(.presented(.binding(.set(\.date.isKnown, true))))) {
+      $0.newAccount?.date.isKnown = true
+    }
     await store.send(.newAccount(.presented(.binding(.set(\.date.year, 1914))))) {
       $0.newAccount?.date.year = 1914
     }
@@ -132,6 +135,7 @@ private let george = Account(
   ])
   func keepsTheChosenPrecision(precision: DateEntry.Precision, edtf: String) {
     var entry = DateEntry()
+    entry.isKnown = true
     (entry.precision, entry.year, entry.month, entry.day) = (precision, 1914, 2, 3)
     #expect(entry.date?.edtf == edtf)
     entry.isApproximate = true
@@ -141,17 +145,29 @@ private let george = Account(
   @Test func dayThatDoesNotExistCannotBeSaved() {
     var form = AccountForm.State()
     form.author = "Anna"
+    form.date.isKnown = true
+    form.date.year = 1914
     (form.date.precision, form.date.month, form.date.day) = (.day, 2, 30)
     #expect(form.entry == nil)
     form.date.day = 28
     #expect(form.entry != nil)
   }
 
+  @Test func dateIsNeverFilledInByItself() {
+    var form = AccountForm.State()
+    form.author = "Anna"
+    form.statement = "He fished here."
+    #expect(form.entry != nil && form.entry?.date == nil)
+    form.date.isKnown = true
+    #expect(form.entry == nil, "a date without a year")
+    form.date.year = 1914
+    #expect(form.entry?.date?.edtf == "1914")
+  }
+
   @Test func memoryNeedsAnAuthorAndSomethingToSay() {
     var form = AccountForm.State()
     #expect(form.entry == nil, "no author")
     form.author = "Anna"
-    form.date.isKnown = false
     #expect(form.entry == nil, "neither a date nor a story")
     form.statement = "He fished here."
     #expect(form.entry?.date == nil)

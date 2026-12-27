@@ -51,11 +51,23 @@ package struct LibraryFeature: Sendable {
     Reduce { state, action in
       switch action {
       case .alert(.presented(.confirmDelete(let id))):
-        guard !state.isImporting else { return .none }
+        guard !state.isImporting else {
+          state.alert = .wait("Delete the album when the new pages have been added.")
+          return .none
+        }
         state.isDeleting = true
         return .run { send in
           try await database.write { db in try Album.find(id).delete().execute(db) }
-          try await deleteUnusedFiles()
+          do {
+            try await deleteUnusedFiles()
+          } catch {
+            // The album is gone. The files are tried again with the next deletion.
+            await send(
+              .failed(
+                title: "Some page files are still on this device",
+                message: error.localizedDescription))
+            return
+          }
           await send(.deleteFinished)
         } catch: { error, send in
           await send(
@@ -70,7 +82,10 @@ package struct LibraryFeature: Sendable {
         return .none
 
       case .deleteTapped(let album):
-        guard !state.isImporting else { return .none }
+        guard !state.isImporting else {
+          state.alert = .wait("Delete the album when the new pages have been added.")
+          return .none
+        }
         state.alert = .confirmDelete(album)
         return .none
 
@@ -104,7 +119,12 @@ package struct LibraryFeature: Sendable {
   private func startImport(
     _ state: inout State, _ work: @escaping @Sendable () async throws -> Album.ID
   ) -> Effect<Action> {
-    guard !state.isImporting, !state.isDeleting else { return .none }
+    // The button is disabled during an import, so this is only a second tap.
+    guard !state.isImporting else { return .none }
+    guard !state.isDeleting else {
+      state.alert = .wait("An album is still being deleted. Try again.")
+      return .none
+    }
     state.isImporting = true
     return .run { send in
       do {
@@ -126,6 +146,14 @@ package struct LibraryFeature: Sendable {
 }
 
 extension AlertState where Action == LibraryFeature.Action.Alert {
+  static func wait(_ message: String) -> Self {
+    AlertState {
+      TextState("One moment")
+    } message: {
+      TextState(message)
+    }
+  }
+
   static func confirmDelete(_ album: LibraryAlbum) -> Self {
     AlertState {
       TextState("Delete “\(album.album.title)”?")

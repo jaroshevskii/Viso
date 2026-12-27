@@ -57,6 +57,29 @@ private let photo = Print(
     #expect(try await prints() == [saved])
   }
 
+  @Test func removedPhotoIsAnErrorNotASilentLoss() async throws {
+    let store = TestStore(initialState: OutlineFeature.State(editing: photo, on: page)) {
+      OutlineFeature()
+    }
+    store.exhaustivity = .off
+    try await database.write { db in try Print.find(photo.id).delete().execute(db) }
+    await store.send(.saveTapped)
+    await store.receive(\.failed, "The photo has been removed.")
+    #expect(store.state.alert != nil)
+  }
+
+  @Test func visiblePartFollowsTheOutlineOnceACornerIsReleased() async throws {
+    let store = TestStore(initialState: OutlineFeature.State(editing: photo, on: page)) {
+      OutlineFeature()
+    }
+    store.exhaustivity = .off
+    let before = store.state.region
+    await store.send(.cornerMoved(.bottomRight, to: .init(x: 0.8, y: 0.9)))
+    #expect(store.state.region == before)
+    await store.send(.cornerReleased)
+    #expect(store.state.region.contains(CGPoint(x: 0.8, y: 0.9)))
+  }
+
   @Test func cornerStopsAtTheEdgeOfThePageAndNeverFolds() async throws {
     let store = TestStore(initialState: OutlineFeature.State(editing: photo, on: page)) {
       OutlineFeature()
@@ -64,8 +87,11 @@ private let photo = Print(
     await store.send(.cornerMoved(.topLeft, to: .init(x: -0.4, y: -0.1))) {
       $0.outline = photo.outline.moving(.topLeft, to: .init(x: 0, y: 0))!
     }
+    await store.send(.cornerMoved(.bottomRight, to: .init(x: 1.4, y: 1.2))) {
+      $0.outline = $0.outline.moving(.bottomRight, to: .init(x: 1, y: 1))!
+    }
     // Past the opposite corner.
-    await store.send(.cornerMoved(.topLeft, to: .init(x: 0.6, y: 0.6)))
+    await store.send(.cornerMoved(.topLeft, to: .init(x: 1, y: 1)))
   }
 
   private func prints() async throws -> [Print] {
