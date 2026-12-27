@@ -1,12 +1,23 @@
 import CoreGraphics
+import CoreImage
 import Foundation
+import ImageIO
 import SampleAlbum
 import Testing
+import UniformTypeIdentifiers
 import VisoCore
 
 @testable import PageScanner
 
 @Suite struct PageScannerTests {
+  @Test(arguments: [(0.03, 2), (0.05, 1)])
+  func smallOverlapIsAllowed(shared: Double, count: Int) {
+    // The second print shares a tenth or a sixth of its area with the first.
+    let first = Quad(x: 0.1, y: 0.1, width: 0.3, height: 0.3)
+    let second = Quad(x: 0.4 - shared, y: 0.1, width: 0.3, height: 0.3)
+    #expect(PrintFinder.choose(from: [first, second]).count == count)
+  }
+
   @Test func keepsTheLargestOfOverlappingCandidates() {
     let print = Quad(x: 0.1, y: 0.1, width: 0.3, height: 0.3)
     let insidePrint = Quad(x: 0.15, y: 0.15, width: 0.2, height: 0.2)
@@ -37,6 +48,14 @@ import VisoCore
     #expect(farthestCorner(rough, truth) > 0.015)
   }
 
+  /// A page 1,000 pixels wide, with 20 pixels between two prints.
+  @Test func refinementStopsBeforeTheNextPrint() throws {
+    let left = Quad(x: 0.1, y: 0.3, width: 0.35, height: 0.4)
+    let right = Quad(x: 0.47, y: 0.3, width: 0.35, height: 0.4)
+    let refined = EdgeRefiner(page: try drawnPage(prints: [left, right])).refine(left)
+    #expect(farthestCorner(refined, left) < 0.002)
+  }
+
   @Test func refinementLeavesAnOutlineWithoutEdgesAlone() throws {
     let rough = Quad(x: 0.3, y: 0.3, width: 0.3, height: 0.3)
     #expect(EdgeRefiner(page: try drawnPage(prints: [])).refine(rough) == rough)
@@ -49,6 +68,30 @@ import VisoCore
     let image = try await PageScanner.liveValue.straighten(page, outline, 220)
     #expect(max(image.width, image.height) <= 220)
     #expect(abs(Double(image.width) / Double(image.height) - 440 / 306) < 0.03)
+  }
+
+  /// The page is stored in every way a camera can hold it. Its upper left quarter is one print,
+  /// red on the left and blue on the right.
+  @Test(arguments: 1...8)
+  func printIsFoundAndCutOutUpright(orientation: Int) async throws {
+    let truth = Quad(x: 0.1, y: 0.15, width: 0.4, height: 0.35)
+    let page = try storedPage(print: truth, orientation: orientation)
+    defer { try? FileManager.default.removeItem(at: page) }
+
+    let found = try await PageScanner.liveValue.findPrints(page)
+    #expect(found.count == 1)
+    let outline = try #require(found.first)
+    #expect(farthestCorner(outline, truth) < 0.004)
+
+    let image = try PageImage(await PageScanner.liveValue.straighten(page, outline, 300))
+    #expect(image.width == 300 || image.width == 298)
+    let (width, height) = (Double(image.width), Double(image.height))
+    for y in [0.05, 0.95] {
+      let left = try #require(image.color(x: width * 0.05, y: height * y))
+      let right = try #require(image.color(x: width * 0.95, y: height * y))
+      #expect(left.x > 180 && left.z < 120, "red on the left")
+      #expect(right.z > 180 && right.x < 120, "blue on the right")
+    }
   }
 
   @Test func damagedPageIsAnError() async throws {
@@ -75,8 +118,55 @@ import VisoCore
     }
   }
 
+  @Test func sampleDatesAndPlacesAreValid() {
+    let page = Quad(x: 0, y: 0, width: 1, height: 1)
+    for note in SampleAlbum.pages.flatMap(\.notes) {
+      #expect(page.contains(note.place))
+      for date in note.accounts.compactMap(\.date) {
+        #expect(HistoricalDate(edtf: date) != nil, "\(date)")
+      }
+    }
+  }
+
   private func farthestCorner(_ first: Quad, _ second: Quad) -> Double {
     zip(first.corners, second.corners).map { hypot($0.x - $1.x, $0.y - $1.y) }.max()!
+  }
+
+  /// Writes an upright page of 1,200 by 900 pixels, stored the way `orientation` says.
+  private func storedPage(print: Quad, orientation: Int) throws -> URL {
+    let upright = CGRect(x: 0, y: 0, width: 1200, height: 900)
+    let isOnItsSide = orientation >= 5
+    let context = try #require(
+      CGContext(
+        data: nil, width: isOnItsSide ? 900 : 1200, height: isOnItsSide ? 1200 : 900,
+        bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+        bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+    // Core Image knows how to turn each stored orientation upright. This is the way back.
+    let turned = CIImage(color: .black).cropped(
+      to: CGRect(x: 0, y: 0, width: context.width, height: context.height)
+    ).orientationTransform(forExifOrientation: Int32(orientation))
+    context.concatenate(turned.inverted())
+    context.setFillColor(CGColor(gray: 0.15, alpha: 1))
+    context.fill(upright)
+    let left = CGRect(
+      x: print[.topLeft].x * 1200, y: (1 - print[.bottomLeft].y) * 900,
+      width: (print[.topRight].x - print[.topLeft].x) * 600,
+      height: (print[.bottomLeft].y - print[.topLeft].y) * 900)
+    context.setFillColor(CGColor(red: 0.95, green: 0.35, blue: 0.3, alpha: 1))
+    context.fill(left)
+    context.setFillColor(CGColor(red: 0.3, green: 0.55, blue: 0.95, alpha: 1))
+    context.fill(left.offsetBy(dx: left.width, dy: 0))
+
+    let file = URL.temporaryDirectory.appending(path: "\(UUID()).jpg")
+    let destination = try #require(
+      CGImageDestinationCreateWithURL(file as CFURL, UTType.jpeg.identifier as CFString, 1, nil))
+    CGImageDestinationAddImage(
+      destination, try #require(context.makeImage()),
+      [
+        kCGImagePropertyOrientation: orientation, kCGImageDestinationLossyCompressionQuality: 1,
+      ] as CFDictionary)
+    #expect(CGImageDestinationFinalize(destination))
+    return file
   }
 
   /// Light prints on a dark page of 1,000 by 1,000 pixels.

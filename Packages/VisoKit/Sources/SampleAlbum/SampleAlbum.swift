@@ -77,7 +77,8 @@ package enum SampleAlbum {
           place: .init(x: 0.32, y: 0.30), title: "The fishing was fine",
           caption: "Mr. Monroe and Miss Bixby. The fishing was fine.", accounts: [album]),
         Note(
-          place: .init(x: 0.78, y: 0.28), title: "Crossing a stream", caption: "",
+          place: .init(x: 0.78, y: 0.28), title: "Crossing a stream",
+          caption: "“Peggy Skidoo” crossing a stream.",
           accounts: [album]),
         Note(
           place: .init(x: 0.28, y: 0.77), title: "A sermon under the trees",
@@ -87,6 +88,7 @@ package enum SampleAlbum {
               author: "Album", relation: "caption and album year",
               statement: "5 July was a Sunday in 1908, the year of the album.", date: "1908-07-05")
           ]),
+        // The scan cuts this caption off, so there is nothing to quote.
         Note(
           place: .init(x: 0.75, y: 0.75), title: "At the camp", caption: "", accounts: [album]),
       ]),

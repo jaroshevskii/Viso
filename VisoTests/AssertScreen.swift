@@ -19,9 +19,10 @@ func assertScreen(
 ) async throws {
   let window = UIWindow(windowScene: try await activeScene())
   window.overrideUserInterfaceStyle = look == .dark ? .dark : .light
-  if look == .largeText {
-    window.traitOverrides.preferredContentSizeCategory = .accessibilityLarge
-  }
+  // The simulator's own settings must not change the image.
+  window.traitOverrides.preferredContentSizeCategory =
+    look == .largeText ? .accessibilityLarge : .large
+  window.traitOverrides.accessibilityContrast = .normal
   window.rootViewController = UIHostingController(rootView: view)
   window.makeKeyAndVisible()
   defer { window.isHidden = true }

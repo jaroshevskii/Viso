@@ -19,14 +19,17 @@ import UniformTypeIdentifiers
     #expect(try Data(contentsOf: store.url(first.name)) == image)
   }
 
-  @Test func positionIsRemovedAndTheRestKept() async throws {
-    let image = try jpeg(properties: [
-      kCGImagePropertyGPSDictionary: [
-        kCGImagePropertyGPSLatitude: 50.45, kCGImagePropertyGPSLatitudeRef: "N",
-      ],
-      kCGImagePropertyTIFFDictionary: [kCGImagePropertyTIFFArtist: "Anna"],
-      kCGImagePropertyOrientation: 6,
-    ])
+  @Test(arguments: [UTType.jpeg, .heic, .png, .tiff])
+  func positionIsRemovedAndTheRestKept(type: UTType) async throws {
+    let image = try image(
+      type,
+      properties: [
+        kCGImagePropertyGPSDictionary: [
+          kCGImagePropertyGPSLatitude: 50.45, kCGImagePropertyGPSLatitudeRef: "N",
+        ],
+        kCGImagePropertyTIFFDictionary: [kCGImagePropertyTIFFArtist: "Anna"],
+        kCGImagePropertyOrientation: 6,
+      ])
     #expect(try properties(image)[kCGImagePropertyGPSDictionary] != nil)
 
     let saved = try Data(contentsOf: store.url(try await store.save(image).name))
@@ -37,9 +40,23 @@ import UniformTypeIdentifiers
     #expect(kept[kCGImagePropertyOrientation] as? Int == 6)
   }
 
+  @Test func positionOfALaterPictureIsRemoved() async throws {
+    let gps = [
+      kCGImagePropertyGPSDictionary: [
+        kCGImagePropertyGPSLatitude: 50.45, kCGImagePropertyGPSLatitudeRef: "N",
+      ]
+    ]
+    let image = try image(.tiff, pictures: [[:], gps])
+    #expect(try properties(image, at: 1)[kCGImagePropertyGPSDictionary] != nil)
+
+    let saved = try Data(contentsOf: store.url(try await store.save(image).name))
+    #expect(try properties(saved, at: 1)[kCGImagePropertyGPSDictionary] == nil)
+  }
+
   @Test(arguments: [(1, 2.0), (3, 2.0), (6, 0.5), (8, 0.5)])
   func shapeIsThatOfTheUprightImage(orientation: Int, aspectRatio: Double) async throws {
-    let image = try jpeg(width: 16, properties: [kCGImagePropertyOrientation: orientation])
+    let image = try image(
+      .jpeg, width: 128, pictures: [[kCGImagePropertyOrientation: orientation]])
     #expect(try await store.save(image).aspectRatio == aspectRatio)
   }
 
@@ -58,26 +75,41 @@ import UniformTypeIdentifiers
     try FileManager.default.contentsOfDirectory(atPath: directory.path)
   }
 
-  private func jpeg(
-    gray: Double = 0.5, width: Int = 8, properties: [CFString: Any] = [:]
+  private func jpeg(gray: Double = 0.5) throws -> Data {
+    try image(.jpeg, gray: gray, properties: [:])
+  }
+
+  private func image(
+    _ type: UTType, gray: Double = 0.5, properties: [CFString: Any]
+  ) throws -> Data {
+    try image(type, gray: gray, pictures: [properties])
+  }
+
+  /// An image file with one picture for each set of properties.
+  private func image(
+    _ type: UTType, gray: Double = 0.5, width: Int = 64, pictures: [[CFString: Any]]
   ) throws -> Data {
     let context = try #require(
       CGContext(
-        data: nil, width: width, height: 8, bitsPerComponent: 8, bytesPerRow: 0,
+        data: nil, width: width, height: 64, bitsPerComponent: 8, bytesPerRow: 0,
         space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
     context.setFillColor(CGColor(gray: gray, alpha: 1))
-    context.fill(CGRect(x: 0, y: 0, width: width, height: 8))
+    context.fill(CGRect(x: 0, y: 0, width: width, height: 64))
+    let picture = try #require(context.makeImage())
     let data = NSMutableData()
     let destination = try #require(
-      CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil))
-    CGImageDestinationAddImage(
-      destination, try #require(context.makeImage()), properties as CFDictionary)
+      CGImageDestinationCreateWithData(
+        data, type.identifier as CFString, pictures.count, nil))
+    for properties in pictures {
+      CGImageDestinationAddImage(destination, picture, properties as CFDictionary)
+    }
     #expect(CGImageDestinationFinalize(destination))
     return data as Data
   }
 
-  private func properties(_ image: Data) throws -> [CFString: Any] {
+  private func properties(_ image: Data, at index: Int = 0) throws -> [CFString: Any] {
     let source = try #require(CGImageSourceCreateWithData(image as CFData, nil))
-    return try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any])
+    return try #require(
+      CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any])
   }
 }

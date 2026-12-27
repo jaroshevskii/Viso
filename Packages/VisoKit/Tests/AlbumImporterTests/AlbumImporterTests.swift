@@ -90,14 +90,4 @@ private struct ScanFailed: Error {}
     #expect(try await database.read { db in try Album.fetchCount(db) } == 0)
     #expect(try await database.read { db in try Page.fetchCount(db) } == 0)
   }
-
-  /// Every date in the sample can be read, and every place is on its page.
-  @Test func sampleDataIsValid() {
-    for note in SampleAlbum.pages.flatMap(\.notes) {
-      #expect(Quad(x: 0, y: 0, width: 1, height: 1).contains(note.place))
-      for account in note.accounts {
-        #expect(account.date.map { HistoricalDate(edtf: $0) != nil } ?? true, "\(account)")
-      }
-    }
-  }
 }

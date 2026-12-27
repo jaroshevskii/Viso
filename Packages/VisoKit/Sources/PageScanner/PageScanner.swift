@@ -9,7 +9,7 @@ import VisoCore
 package struct PageScanner: Sendable {
   /// Outlines of the prints on a page, in reading order.
   ///
-  /// Expect misses: on 24 archive pages about three prints in ten weren't found. The person can
+  /// Expect misses: on 24 archive pages about two prints in ten weren't found. The person can
   /// always add one or move a corner.
   package var findPrints: @Sendable (_ page: URL) async throws -> [Quad]
 
