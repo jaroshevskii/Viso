@@ -1,3 +1,4 @@
+import AlbumExport
 import ComposableArchitecture
 import DesignSystem
 import LibraryFeature
@@ -48,6 +49,8 @@ public struct LaunchView: View {
       }
       store = Store(initialState: AppFeature.State()) { AppFeature() }
       failure = ""
+      // A leftover archive is no reason to keep the person out of their albums.
+      withErrorReporting { try AlbumExporter.removeAllArchives() }
     } catch {
       store = nil
       failure = error.localizedDescription

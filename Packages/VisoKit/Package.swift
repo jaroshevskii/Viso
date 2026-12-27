@@ -83,8 +83,8 @@ let package = Package(
     .target(
       name: "LibraryFeature",
       dependencies: [
-        "AlbumImporter", "DesignSystem", "Persistence", "PhotoViews", composableArchitecture,
-        sqliteData,
+        "AlbumExport", "AlbumImporter", "DesignSystem", "Persistence", "PhotoViews",
+        composableArchitecture, sqliteData,
       ]),
     .testTarget(name: "LibraryFeatureTests", dependencies: ["LibraryFeature", testSupport]),
 
@@ -106,8 +106,8 @@ let package = Package(
     .target(
       name: "AppFeature",
       dependencies: [
-        "ExportFeature", "LibraryFeature", "OutlineFeature", "PrintFeature", "SampleAlbum",
-        composableArchitecture,
+        "AlbumExport", "ExportFeature", "LibraryFeature", "OutlineFeature", "PrintFeature",
+        "SampleAlbum", composableArchitecture,
       ]),
     .testTarget(name: "AppFeatureTests", dependencies: ["AppFeature", testSupport]),
   ],

@@ -1,3 +1,4 @@
+import AlbumExport
 import AlbumImporter
 import ComposableArchitecture
 import Foundation
@@ -41,6 +42,7 @@ package struct LibraryFeature: Sendable {
     }
   }
 
+  @Dependency(\.albumExporter) private var exporter
   @Dependency(\.albumImporter) private var importer
   @Dependency(\.defaultDatabase) private var database
   @Dependency(\.photoStore) private var photoStore
@@ -59,12 +61,13 @@ package struct LibraryFeature: Sendable {
         return .run { send in
           try await database.write { db in try Album.find(id).delete().execute(db) }
           do {
+            try await exporter.removeArchives(id)
             try await deleteUnusedFiles()
           } catch {
-            // The album is gone. The files are tried again with the next deletion.
+            // The album is gone. The files are tried again with the next deletion or start.
             await send(
               .failed(
-                title: "Some page files are still on this device",
+                title: "Some files are still on this device",
                 message: error.localizedDescription))
             return
           }
