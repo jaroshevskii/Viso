@@ -141,7 +141,7 @@ struct AlbumWebPage {
       .ruler i{position:absolute;border-radius:3px}
       .ruler .unsure{opacity:.6;outline:1.5px dashed var(--text);outline-offset:-1.5px}
       .agreed{background:var(--second)}
-      blockquote{margin:1rem 0;padding-left:.8rem;border-left:4px solid}blockquote p{margin:.15rem 0}
+      blockquote{margin:1rem 0;padding-left:.8rem;border-left:4px solid}blockquote p{margin:.15rem 0;white-space:pre-line}
       main+h2{margin:2.5rem 0 1rem}figure{margin:0 0 2rem}figure img{width:100%}
       \(accounts)
       @media(max-width:40rem){section{grid-template-columns:minmax(0,1fr)}}

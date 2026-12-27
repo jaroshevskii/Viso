@@ -55,7 +55,7 @@ private struct Contents: View {
         detail: "Cut out and straightened")
       Row(
         symbol: "book.closed", title: "^[\(file.pageCount) album page](inflect: true)",
-        detail: "Unchanged originals")
+        detail: "As stored in Viso, without the location")
       Row(
         symbol: "quote.opening", title: "^[\(file.accountCount) memory](inflect: true)",
         detail: "Everyone's version, with dates as uncertain as they gave them")
