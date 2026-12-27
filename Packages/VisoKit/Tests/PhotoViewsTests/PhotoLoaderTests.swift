@@ -25,11 +25,15 @@ import VisoCore
       PhotoLoader.liveValue
     }
     let outline = Quad(x: 0, y: 0, width: 0.5, height: 0.5)
+    let small = Photo(imageName: "page", size: .thumbnail)
+    #expect(loader.cached(small) == nil)
     for _ in 0..<2 {
       _ = try await loader.image(Photo(imageName: "page", size: .thumbnail))
       _ = try await loader.image(Photo(imageName: "page", size: .screen))
       _ = try await loader.image(Photo(imageName: "page", outline: outline, size: .screen))
     }
+    // Views read it before their first frame, so nothing flashes gray.
+    #expect(loader.cached(small) != nil)
     #expect(requests.value == ["page 260", "page 1800", "page print 1800"])
   }
 }

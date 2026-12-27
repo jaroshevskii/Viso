@@ -22,7 +22,8 @@ package struct PhotoView: View {
 
   package var body: some View {
     let loaded = result?.photo == photo ? result : nil
-    let image = loaded?.image ?? inMemory
+    // A sharp photo that can't be read must say so, even if its small version is at hand.
+    let image = if let loaded { loaded.image } else { inMemory }
     // An overlay, so an image that is a little wider than its outline can't push its frame apart.
     Color.clear
       .overlay {

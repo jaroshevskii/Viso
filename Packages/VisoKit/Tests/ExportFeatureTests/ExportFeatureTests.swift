@@ -69,6 +69,7 @@ private let file = ExportedFile(
 
   @Test func cancellingStopsTheExport() async {
     let started = LockIsolated(0)
+    let isDismissed = LockIsolated(false)
     let store = TestStore(initialState: state) {
       ExportFeature()
     } withDependencies: {
@@ -77,14 +78,20 @@ private let file = ExportedFile(
         try await Task.never()
         return file
       }
+      $0.dismiss = DismissEffect { isDismissed.setValue(true) }
     }
     await store.send(.exportTapped) { $0.status = .exporting(nil) }
     // A second tap doesn't start another one, and the filmstrip shows the progress.
     await store.send(.exportTapped)
     await store.send(.skimmed(to: UUID(11)))
+    // Closing would throw the archive away without a word.
+    await store.send(.closeTapped)
+    #expect(!isDismissed.value)
     await store.send(.cancelTapped) { $0.status = .choosing }
     #expect(started.value == 1)
     await store.send(.skimmed(to: UUID(11))) { $0.shownID = UUID(11) }
+    await store.send(.closeTapped).finish()
+    #expect(isDismissed.value)
   }
 
   private var state: ExportFeature.State {

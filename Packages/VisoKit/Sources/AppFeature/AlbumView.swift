@@ -127,6 +127,7 @@ private struct WideAlbum: View {
     .focusEffectDisabled()
     .focused($hasKeys)
     .onKeyPress(keys: [.leftArrow, .rightArrow]) { press in
+      guard !isEditing else { return .ignored }
       store.send(.stepped(by: press.key == .leftArrow ? -1 : 1))
       return .handled
     }

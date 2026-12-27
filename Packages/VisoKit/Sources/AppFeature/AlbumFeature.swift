@@ -133,6 +133,8 @@ struct AlbumFeature: Sendable {
         return .none
 
       case .stepped(let step):
+        // The corner editor has its own ways out. A stray key must not throw its work away.
+        guard state.outline == nil else { return .none }
         let prints = state.contents.prints
         // Without a selection, the first step goes to the start of the page on screen.
         let current = prints.firstIndex { $0.id == state.print?.printID }

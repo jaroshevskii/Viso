@@ -9,6 +9,7 @@ package struct OutlineView: View {
   @Bindable private var store: StoreOf<OutlineFeature>
   /// The corner under the finger.
   @State private var held: Quad.Corner?
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   package init(store: StoreOf<OutlineFeature>) {
     self.store = store
@@ -30,7 +31,7 @@ package struct OutlineView: View {
           ) {
             store.send(.cornerMoved(corner, to: $0))
           } release: {
-            store.send(.cornerReleased, animation: .default)
+            store.send(.cornerReleased, animation: reduceMotion ? nil : .default)
           }
         }
         if let held {
@@ -79,15 +80,13 @@ private struct Loupe: View {
   let corner: Quad.Corner
   let geometry: PageGeometry
 
-  private static let size = 124.0
+  private static let size = LoupePlace.size
   private static let zoom = 2.5
 
   var body: some View {
     GeometryReader { canvas in
-      glass
-        .offset(
-          x: min(max(center.x - Self.size / 2, 4), max(4, canvas.size.width - Self.size - 4)),
-          y: center.y + distance)
+      let place = LoupePlace.origin(corner: center, in: canvas.size)
+      glass.offset(x: place.x, y: place.y)
     }
     .allowsHitTesting(false)
     .accessibilityHidden(true)
@@ -125,9 +124,6 @@ private struct Loupe: View {
         y: Self.size / 2 + (point.y - center.y) * Self.zoom)
     }
   }
-
-  /// Above the finger, or below it where there is no room.
-  private var distance: Double { center.y > Self.size + 40 ? -Self.size - 34 : 34 }
 }
 
 private struct Outline: View {
