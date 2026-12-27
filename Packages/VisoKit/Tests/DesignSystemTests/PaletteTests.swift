@@ -12,7 +12,9 @@ import Testing
     for text in texts {
       #expect(contrast(text, Palette.pane, scheme) >= 4.5, "\(text) on a pane")
     }
-    #expect(contrast(Palette.text, Palette.surround, scheme) >= 4.5)
+    for text in [Palette.text, Palette.secondaryText] {
+      #expect(contrast(text, Palette.surround, scheme) >= 4.5, "\(text) around a photo")
+    }
     #expect(contrast(Palette.onSelection, Palette.selection, scheme) >= 4.5)
   }
 

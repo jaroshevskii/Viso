@@ -280,7 +280,7 @@ Each item is one or more small PRs. Merge only with green CI and a review by an 
 
 | Agent | Owns |
 |---|---|
-| Core | `VisoCore`: dates (in review), clock, merge, property tests |
+| Core | `VisoCore`: dates (merged), clock, merge, property tests |
 | Data | `Persistence`, the sample album |
 | Scanner | `PageScanner`, then `AlbumExport` |
 | Design | `DesignSystem` and snapshots |
@@ -312,7 +312,7 @@ Anything unused by the end is removed.
 |---|---|
 | The scope is large | Finish the first slice before anything else; sync ships in two steps |
 | The app must work without paid Apple services: no TestFlight, iCloud or push | Video, product page and source for reviewers; no feature depends on paid services |
-| Our detection results come from pages we drew ourselves | Repeat on real pages before publishing any number |
+| Detection was measured on 24 real pages whose labels no person has checked | Say so next to every number; corners can be moved by hand |
 | Handwriting is read badly | Captions are suggestions; manual entry is always available; test real pages early |
 | Sync works in simulators but not on phones | Test on a real iPhone before the photo transfer is built |
 | Public demo needs old photos of people | Use public-domain photos from web archives, with source and rights listed; private photos stay out of git |
