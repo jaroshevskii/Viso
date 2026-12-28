@@ -40,6 +40,10 @@ package struct AdaptiveColor: ShapeStyle, Hashable {
     color(for: environment.colorScheme).resolve(in: environment)
   }
 
+  /// The colors for a style sheet.
+  package var lightHex: String { String(format: "#%06X", light) }
+  package var darkHex: String { String(format: "#%06X", dark) }
+
   /// The plain color, for the few APIs that don't take a shape style.
   package func color(for scheme: ColorScheme) -> Color {
     let rgb = scheme == .dark ? dark : light

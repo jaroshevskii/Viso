@@ -1,30 +1,30 @@
 import VisoCore
 
 /// Puts the dates people gave for one photo where none hides another, each with room for a label.
-struct MarkLanes {
-  enum LabelSide: Hashable {
+package struct MarkLanes {
+  package enum LabelSide: Hashable {
     case after, before
     /// The band leaves no room on either side.
     case inside
   }
 
-  struct Placement: Identifiable, Hashable {
-    let mark: TimelineItem.Mark
-    let start: Double
-    let width: Double
-    let lane: Int
-    let labelSide: LabelSide
-    let labelWidth: Double
+  package struct Placement: Identifiable, Hashable {
+    package let mark: TimelineItem.Mark
+    package let start: Double
+    package let width: Double
+    package let lane: Int
+    package let labelSide: LabelSide
+    package let labelWidth: Double
 
-    var id: Int { mark.accountIndex }
-    var end: Double { start + width }
+    package var id: Int { mark.accountIndex }
+    package var end: Double { start + width }
   }
 
-  let placements: [Placement]
-  let count: Int
+  package let placements: [Placement]
+  package let count: Int
 
   /// - Parameter labelWidth: The room to keep free for each label. Labels grow into free space.
-  init(
+  package init(
     _ marks: [TimelineItem.Mark], axis: TimelineAxis, width: Double, labelWidth: Double = 0
   ) {
     let bands = marks.map { mark in

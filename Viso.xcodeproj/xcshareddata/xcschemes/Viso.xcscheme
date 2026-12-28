@@ -13,6 +13,9 @@
             <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="C0DE00000000000000000014" BuildableName="VisoTests.xctest" BlueprintName="VisoTests" ReferencedContainer="container:Viso.xcodeproj"/>
          </TestableReference>
          <TestableReference skipped="NO" parallelizable="NO">
+            <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="C0DE00000000000000000114" BuildableName="VisoUITests.xctest" BlueprintName="VisoUITests" ReferencedContainer="container:Viso.xcodeproj"/>
+         </TestableReference>
+         <TestableReference skipped="NO" parallelizable="NO">
             <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="PageScannerTests" BuildableName="PageScannerTests" BlueprintName="PageScannerTests" ReferencedContainer="container:Packages/VisoKit"/>
          </TestableReference>
       </Testables>

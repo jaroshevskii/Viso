@@ -1,9 +1,11 @@
 import ComposableArchitecture
 import DesignSystem
+import ExportFeature
 import OutlineFeature
 import Persistence
 import PhotoViews
 import PrintFeature
+import SampleAlbum
 import SwiftUI
 import Timeline
 
@@ -39,7 +41,12 @@ struct AlbumView: View {
     )
     .navigationTitle(store.contents.album?.title ?? "")
     .inlineTitle()
+    .sheet(item: $store.scope(\.export, action: \.export)) { ExportView(store: $0) }
     .toolbar {
+      ToolbarItem(placement: .primaryAction) {
+        Button("Export album", systemImage: "square.and.arrow.up") { store.send(.exportTapped) }
+          .disabled(store.contents.prints.isEmpty)
+      }
       ToolbarItem(placement: .primaryAction) {
         Button("Add photo", systemImage: "plus.viewfinder") { store.send(.addPhotoTapped) }
           .disabled(store.page == nil || store.outline != nil)
@@ -277,7 +284,7 @@ private struct Credits: View {
     VStack(alignment: .leading, spacing: 8) {
       if let credit = page?.credit, !credit.isEmpty { Text(credit) }
       if contents.album?.isSample == true {
-        Text("Anna and George are invented. The pages and their captions are real.")
+        Text(SampleAlbum.note)
       }
     }
     .font(.caption)

@@ -147,7 +147,8 @@ import VisoCore
 
   #if os(iOS)
     // Runs Apple's detector, and its answer depends on the OS. On the first page macOS 27.3 and
-    // iOS 27.2 find four of the five photos, macOS 27.0.1 only three. So this test runs where the
+    // iOS 27.2 find four of the five photos, macOS 27.0.1 only three. (There it found four with
+    // looser settings, and then one less on the second page.) So this test runs where the
     // app does: `make test-app` starts it on the simulator that the snapshots are pinned to.
     @Test func findsMostPrintsInTheSampleAlbum() async throws {
       for page in SampleAlbum.pages {

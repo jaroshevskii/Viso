@@ -130,8 +130,10 @@ extension DatabaseWriter where Self == DatabaseQueue {
 }
 
 /// Opens the app's database and brings its schema up to date.
-package func appDatabase() throws -> any DatabaseWriter {
-  let database = try defaultDatabase()
+///
+/// - Parameter path: Another place than the app's own, for UI tests.
+package func appDatabase(path: String? = nil) throws -> any DatabaseWriter {
+  let database = try defaultDatabase(path: path)
   try migrator.migrate(database)
   return database
 }
