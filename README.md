@@ -96,12 +96,19 @@ Press Run, then "Open the sample album". Xcode may ask you to trust the macros o
 
 The two sample pages are in the public domain, via California Revealed:
 
-- *Recreational photo album of Northern California*, University of California, Davis, Library, Special Collections
-- *Sierra Club Outing to the Kern River Canyon*, Glenn Loring Allen, 1908, National Park Service, John Muir National
+- [*Recreational photo album of Northern California*](https://archive.org/details/cua_000531), University of California, Davis, Library, Special Collections
+- [*Sierra Club Outing to the Kern River Canyon*](https://archive.org/details/camzmnh_000001), Glenn Loring Allen, 1908, National Park Service, John Muir National
   Historic Site
 
 The captions are real. Anna and George, who argue about the dates, are invented.
 
 I built Viso with Claude Code. [CLAUDE.md](CLAUDE.md) has the rules it works by.
 
-[MIT license](LICENSE.md)
+## License
+
+Copyright © 2025–2026 Oleksandr Yaroshevskyi. The code is under the [GNU General Public License, version 3](LICENSE).
+You may use and change it. If you distribute an app built from it, you must offer its source to the people you give it
+to, under the same license, and keep this copyright notice.
+
+Versions up to `2dbd5d6` were released under MIT and stay under MIT. The sample pages are in the public domain and not
+covered by this license.

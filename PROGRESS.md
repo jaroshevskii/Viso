@@ -17,6 +17,7 @@ Updated 28 December 2026. A new session should read this file, `PLAN.md` and `CL
 - [#14](https://github.com/jaroshevskii/Viso/pull/14): an import shows each page while it is scanned, then its outlines.
 - [#15](https://github.com/jaroshevskii/Viso/pull/15): outlines drawn like with a pen, a loupe for corners, timeline zoom, arrow keys, snapshots that wait for a still screen.
 - [#12](https://github.com/jaroshevskii/Viso/pull/12): README with screenshots, a demo, and two decision records.
+- [#16](https://github.com/jaroshevskii/Viso/pull/16): the license is GPL-3.0 instead of MIT.
 
 ## Next
 
