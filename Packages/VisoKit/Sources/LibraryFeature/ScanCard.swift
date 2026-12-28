@@ -34,7 +34,7 @@ struct ScanCard: View {
       Text(detail).font(.subheadline).foregroundStyle(Palette.text.opacity(0.75))
         .contentTransition(.numericText())
     }
-    .animation(.snappy(duration: 0.35), value: progress)
+    .motion(.snappy(duration: 0.35), value: progress)
     .accessibilityElement()
     .accessibilityLabel(title)
     .accessibilityValue(detail)

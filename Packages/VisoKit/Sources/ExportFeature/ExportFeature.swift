@@ -71,6 +71,7 @@ package struct ExportFeature: Sendable {
         return .cancel(id: CancelID.export)
 
       case .closeTapped:
+        guard !state.isExporting else { return .none }
         return .run { _ in await dismiss() }
 
       case .exportTapped:

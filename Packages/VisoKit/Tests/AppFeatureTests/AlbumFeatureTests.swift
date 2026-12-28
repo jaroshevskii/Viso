@@ -88,6 +88,14 @@ private let prints = [(10, 2, 1), (11, 2, 0), (12, 3, 0)].map { id, page, positi
     await store.send(.stepped(by: -1))
   }
 
+  @Test func arrowKeysLeaveTheCornerEditorAlone() async throws {
+    let store = try await makeStore()
+    await store.send(.addPhotoTapped)
+    let editor = store.state.outline
+    await store.send(.stepped(by: 1))
+    #expect(editor != nil && store.state.outline == editor)
+  }
+
   @Test func removedPhotoIsNoLongerSelected() async throws {
     let store = try await makeStore()
     await store.send(.printTapped(UUID(10)))

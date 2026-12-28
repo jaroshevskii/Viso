@@ -240,15 +240,39 @@ import VisoCore
   @Test func everyPhotoIsReportedBeforeItIsCutOut() async throws {
     let id = try await AlbumImporter.liveValue.importSample { _ in }
     let reports = LockIsolated<[ExportProgress]>([])
-    _ = try await AlbumExporter.write(id, in: directory) { report in
-      reports.withValue { $0.append(report) }
+    let isReportedFirst = LockIsolated<[Bool]>([])
+    _ = try await withDependencies {
+      $0.pageScanner.straighten = { page, outline, size in
+        let cutOut = isReportedFirst.withValue { $0.count }
+        isReportedFirst.withValue { $0.append(reports.value.last?.finishedPhotos == cutOut) }
+        return try await PageScanner.liveValue.straighten(page, outline, size)
+      }
+    } operation: {
+      try await AlbumExporter.write(id, in: directory) { report in
+        reports.withValue { $0.append(report) }
+      }
     }
+    #expect(isReportedFirst.value == Array(repeating: true, count: 9))
     let pages = try await database.read { db in try Page.order(by: \.position).fetchAll(db) }
     let prints = try await database.read { db in try Print.order(by: \.position).fetchAll(db) }
     let inOrder = pages.flatMap { page in prints.filter { $0.pageID == page.id } }
     #expect(reports.value.map(\.photo) == inOrder.map(\.id) + [nil])
     #expect(reports.value.map(\.finishedPhotos) == Array(0...9))
     #expect(reports.value.allSatisfy { $0.photoCount == 9 && $0.fraction < 1 })
+  }
+
+  @Test func cancelledExportStopsAtTheNextPhotoAndLeavesNothing() async throws {
+    let id = try await AlbumImporter.liveValue.importSample { _ in }
+    let reports = LockIsolated(0)
+    let export = Task {
+      try await AlbumExporter.write(id, in: directory) { _ in
+        reports.withValue { $0 += 1 }
+        withUnsafeCurrentTask { $0?.cancel() }
+      }
+    }
+    await #expect(throws: CancellationError.self) { try await export.value }
+    #expect(reports.value == 1)
+    #expect(try exports().isEmpty)
   }
 
   @Test func archivesGoWithTheirAlbum() async throws {

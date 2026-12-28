@@ -100,6 +100,7 @@ private struct AlbumGrid: View {
   let importProgress: ImportProgress?
   let open: (Album.ID) -> Void
   let delete: (LibraryAlbum) -> Void
+  @State private var position = ScrollPosition(edge: .top)
 
   var body: some View {
     ScrollView {
@@ -122,6 +123,11 @@ private struct AlbumGrid: View {
       }
       .padding(20)
     }
+    .scrollPosition($position)
+    // The new album comes first, which may be far above what is on screen.
+    .onChange(of: isAdding) {
+      if isAdding { position.scrollTo(edge: .top) }
+    }
   }
 }
 
@@ -130,7 +136,7 @@ private struct CardButtonStyle: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
       .scaleEffect(configuration.isPressed ? 0.97 : 1)
-      .animation(.snappy(duration: 0.2), value: configuration.isPressed)
+      .motion(.snappy(duration: 0.2), value: configuration.isPressed)
   }
 }
 

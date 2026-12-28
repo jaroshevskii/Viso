@@ -42,6 +42,7 @@ package struct ExportView: View {
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
           Button("Close", systemImage: "xmark") { store.send(.closeTapped) }
+            .disabled(store.isExporting)
         }
       }
     }
@@ -52,13 +53,21 @@ package struct ExportView: View {
     }
     .presentationBackground(Palette.pane)
     .presentationSizing(.page)
-    // A swipe would throw the unfinished archive away.
+    // Closing would throw the unfinished archive away. Cancel says so, a swipe doesn't.
     .interactiveDismissDisabled(store.isExporting)
     .sensoryFeedback(trigger: store.status) { _, status in
       switch status {
       case .ready: .success
       case .failed: .error
       case .choosing, .exporting: nil
+      }
+    }
+    .onChange(of: store.status) { _, status in
+      switch status {
+      case .ready: AccessibilityNotification.Announcement("The album is ready to share").post()
+      case .failed(let message):
+        AccessibilityNotification.Announcement("The album wasn't exported. \(message)").post()
+      case .choosing, .exporting: break
       }
     }
   }
@@ -149,7 +158,7 @@ private struct Filmstrip: View {
           show(items[item(at: drag.location.x / size.width)].id)
         })
     }
-    .animation(.snappy(duration: 0.2), value: index)
+    .motion(.snappy(duration: 0.2), value: index)
     .animation(.easeOut(duration: 0.3), value: exported)
     .sensoryFeedback(.selection, trigger: index) { _, _ in exported == nil }
     .accessibilityElement()
@@ -273,7 +282,7 @@ private struct ExportBar: View {
       .padding(.vertical, 14)
     }
     .background(Palette.pane)
-    .animation(.snappy, value: step)
+    .motion(.snappy, value: step)
   }
 
   /// Changes between the steps of an export, but not with every photo.
@@ -298,7 +307,7 @@ private struct ExportBar: View {
           .frame(width: geometry.size.width * (progress?.fraction ?? 0), height: 3)
       }
       .frame(height: 3)
-      .animation(.easeOut(duration: 0.2), value: progress)
+      .motion(.easeOut(duration: 0.2), value: progress)
       .accessibilityHidden(true)
     }
   }

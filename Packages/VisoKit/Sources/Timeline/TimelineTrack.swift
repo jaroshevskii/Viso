@@ -15,6 +15,7 @@ package struct TimelineTrack: View {
   /// photo moves it.
   @State private var middle = 0.5
   @ScaledMetric(relativeTo: .caption) private var rowHeight = 32.0
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   private static let zooms = 1.0...8.0
 
@@ -44,15 +45,20 @@ package struct TimelineTrack: View {
           .onScrollGeometryChange(for: ScrollGeometry.self) {
             $0
           } action: { old, new in
-            guard old.contentSize == new.contentSize, new.contentSize.width > 0 else { return }
+            // Only the person's own scrolling counts. A zoom near an end stops at the edge, and
+            // the photo it was about would be lost.
+            guard position.isPositionedByUser, old.contentSize == new.contentSize,
+              new.contentSize.width > 0
+            else { return }
             middle = new.visibleRect.midX / new.contentSize.width
           }
           .onChange(of: zoom) { showMiddle(width: geometry.size.width) }
+          .onChange(of: geometry.size.width) { _, width in showMiddle(width: width) }
           .onChange(of: selection, initial: true) {
-            let dates = items.first { $0.id == selection }?.marks.map(\.date) ?? []
-            guard let place = axis.middle(of: dates) else { return }
-            middle = place
-            withAnimation(.smooth) { showMiddle(width: geometry.size.width) }
+            // Two dates in question can be far apart. Their middle would be a year nobody named.
+            guard let mark = items.first(where: { $0.id == selection })?.marks.first else { return }
+            middle = axis.middle(of: mark.date)
+            withAnimation(reduceMotion ? nil : .smooth) { showMiddle(width: geometry.size.width) }
           }
         }
         .gesture(
@@ -132,7 +138,10 @@ private struct TrackHeader: View {
       }
       Spacer()
       Image(systemName: "minus.magnifyingglass").accessibilityHidden(true)
-      Slider(value: $zoom, in: zooms) { Text("Years on the timeline") }
+      Slider(value: $zoom, in: zooms) { Text("Zoom of the timeline") }
+        .accessibilityValue(
+          "\(zoom.formatted(.number.precision(.fractionLength(0...1)))) times"
+        )
         .controlSize(.mini)
         .frame(width: 120)
         .tint(Palette.secondaryText)
