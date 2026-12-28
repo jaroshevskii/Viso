@@ -4,6 +4,7 @@ import DependenciesMacros
 import Foundation
 import PageScanner
 import Persistence
+import SwiftUI
 import VisoCore
 
 /// Loads pages and straightened prints, keeping recent ones in memory.
@@ -47,6 +48,12 @@ extension DependencyValues {
     get { self[PhotoLoader.self] }
     set { self[PhotoLoader.self] = newValue }
   }
+}
+
+extension EnvironmentValues {
+  /// Set once at the root from the dependency, because views are created outside the scope that
+  /// tests and previews override dependencies in.
+  @Entry package var photoLoader = PhotoLoader.testValue
 }
 
 private actor PhotoCache {

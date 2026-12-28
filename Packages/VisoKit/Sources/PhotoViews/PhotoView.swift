@@ -1,4 +1,3 @@
-import Dependencies
 import DesignSystem
 import SwiftUI
 
@@ -13,7 +12,7 @@ package struct PhotoView: View {
 
   private let photo: Photo
   @State private var phase = Phase.loading
-  @Dependency(\.photoLoader) private var loader
+  @Environment(\.photoLoader) private var loader
 
   package init(_ photo: Photo) {
     self.photo = photo
@@ -33,6 +32,7 @@ package struct PhotoView: View {
           .accessibilityLabel("This photo can't be opened")
       }
     }
+    .clipped()
     .task(id: photo) {
       // The last photo must not stay under the next one's title.
       phase = .loading
