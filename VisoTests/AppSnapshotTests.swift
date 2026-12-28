@@ -1,5 +1,7 @@
+import AlbumExport
 import AlbumImporter
 import ComposableArchitecture
+import ExportFeature
 import Foundation
 import PageScanner
 import Persistence
@@ -25,6 +27,25 @@ import VisoCore
       $0.photoLoader = .testValue
     } operation: {
       try await assertScreen(appView(), look: look)
+    }
+  }
+
+  /// The photos on the first page are found, and the second page is still to come.
+  @Test func importNextToAnAlbum() async throws {
+    try await withSampleAlbum { _ in
+      @Dependency(\.defaultDatabase) var database
+      let page = try #require(
+        try await database.read { db in try Page.order(by: \.position).fetchOne(db) })
+      var state = AppFeature.State()
+      try await state.library.$albums.load()
+      state.library.isImporting = true
+      state.library.importProgress = ImportProgress(
+        pageCount: 2,
+        pages: [
+          .init(imageName: page.imageName, aspectRatio: page.aspectRatio, outlines: outlines[0])
+        ])
+      try await assertScreen(
+        AppView(store: Store(initialState: state) { AppFeature() }), look: .dark)
     }
   }
 
@@ -57,6 +78,37 @@ import VisoCore
     try await assertWideAlbum(look: .light, size: CGSize(width: 1210, height: 834)) {
       @Dependency(\.defaultDatabase) var database
       try await database.write { db in try Account.delete().execute(db) }
+    }
+  }
+
+  @Test(arguments: [Look.light, .dark, .largeText])
+  func exportOnPhone(look: Look) async throws {
+    try await assertExport(look: look) { _ in }
+  }
+
+  /// The sheet on an iPad, halfway through the album.
+  @Test func exportInProgress() async throws {
+    try await assertExport(look: .dark, size: CGSize(width: 870, height: 910)) { state in
+      let photo = state.items[4].id
+      state.shownID = photo
+      state.status = .exporting(ExportProgress(photo: photo, finishedPhotos: 4, photoCount: 9))
+    }
+  }
+
+  private func assertExport(
+    look: Look, size: CGSize? = nil, testName: String = #function,
+    prepare: (inout ExportFeature.State) -> Void
+  ) async throws {
+    try await withSampleAlbum { id in
+      let album = AlbumFeature.State(albumID: id)
+      try await album.$contents.load()
+      var state = ExportFeature.State(
+        albumID: id, items: album.contents.timeline, pageCount: album.contents.pages.count)
+      prepare(&state)
+      @Dependency(\.photoLoader) var photoLoader
+      let view = ExportView(store: Store(initialState: state) { ExportFeature() })
+        .environment(\.photoLoader, photoLoader)
+      try await assertScreen(view, look: look, size: size, testName: testName)
     }
   }
 
@@ -107,7 +159,7 @@ import VisoCore
       let pages = LockIsolated(outlines)
       $0.pageScanner.findPrints = { _ in pages.withValue { $0.removeFirst() } }
     } operation: {
-      let album = try await AlbumImporter.liveValue.importSample()
+      let album = try await AlbumImporter.liveValue.importSample { _ in }
       let loader = PhotoLoader.liveValue
       // Every image is in memory before the screen appears, so a slow machine can't miss one.
       let pages = try await database.read { db in try Page.fetchAll(db) }

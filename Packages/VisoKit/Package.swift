@@ -77,7 +77,10 @@ let package = Package(
 
     .target(
       name: "ExportFeature",
-      dependencies: ["AlbumExport", "DesignSystem", "Persistence", composableArchitecture]),
+      dependencies: [
+        "AlbumExport", "DesignSystem", "Persistence", "PhotoViews", "Timeline",
+        composableArchitecture,
+      ]),
     .testTarget(name: "ExportFeatureTests", dependencies: ["ExportFeature"]),
 
     .target(

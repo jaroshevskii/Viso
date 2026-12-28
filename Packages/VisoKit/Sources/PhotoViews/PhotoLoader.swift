@@ -11,6 +11,8 @@ import VisoCore
 @DependencyClient
 package struct PhotoLoader: Sendable {
   package var image: @Sendable (Photo) async throws -> CGImage
+  /// The image if it is in memory, so a view can show it in its first frame.
+  package var cached: @Sendable (Photo) -> CGImage? = { _ in nil }
 }
 
 /// A stored page image, or one print on it, at a certain size.
@@ -30,12 +32,16 @@ package struct Photo: Hashable, Sendable {
     self.outline = outline
     self.size = size
   }
+
+  package func resized(to size: Size) -> Photo {
+    Photo(imageName: imageName, outline: outline, size: size)
+  }
 }
 
 extension PhotoLoader: DependencyKey {
   package static var liveValue: PhotoLoader {
     let cache = PhotoCache()
-    return PhotoLoader { try await cache.image($0) }
+    return PhotoLoader(image: { try await cache.image($0) }, cached: { cache.cached($0) })
   }
 }
 
@@ -64,16 +70,18 @@ private actor PhotoCache {
     override func isEqual(_ object: Any?) -> Bool { (object as? Key)?.photo == photo }
   }
 
-  // NSCache empties itself when the system runs short of memory.
-  private let images = NSCache<Key, CGImage>()
+  // NSCache empties itself when the system runs short of memory, and any thread may use it.
+  private nonisolated(unsafe) let images = NSCache<Key, CGImage>()
 
   @Dependency(\.pageScanner) private var scanner
   @Dependency(\.photoStore) private var photoStore
 
   init() { images.totalCostLimit = 150_000_000 }
 
+  nonisolated func cached(_ photo: Photo) -> CGImage? { images.object(forKey: Key(photo)) }
+
   func image(_ photo: Photo) async throws -> CGImage {
-    if let image = images.object(forKey: Key(photo)) { return image }
+    if let image = cached(photo) { return image }
     let page = photoStore.url(photo.imageName)
     let image =
       if let outline = photo.outline {

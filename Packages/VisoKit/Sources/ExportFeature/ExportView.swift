@@ -1,32 +1,42 @@
 import AlbumExport
 import ComposableArchitecture
 import DesignSystem
+import PhotoViews
 import SwiftUI
+import Timeline
 
+/// A viewer with a filmstrip, the settings next to it and the export at the bottom.
 package struct ExportView: View {
-  let store: StoreOf<ExportFeature>
+  @Bindable private var store: StoreOf<ExportFeature>
+  @State private var width = 0.0
 
   package init(store: StoreOf<ExportFeature>) { self.store = store }
 
+  private var isWide: Bool { width >= 640 }
+
   package var body: some View {
     NavigationStack {
-      ScrollView {
-        switch store.status {
-        case .preparing:
-          ProgressView("Preparing the album…").frame(maxWidth: .infinity).padding(.top, 60)
-        case .ready(let file):
-          Contents(file: file)
-        case .failed(let message):
-          ContentUnavailableView {
-            Label("The album wasn't exported", systemImage: "exclamationmark.triangle")
-          } description: {
-            Text(message)
-          } actions: {
-            Button("Try again") { store.send(.retryTapped) }
+      Group {
+        if isWide {
+          HStack(spacing: 1) {
+            Viewer(store: store)
+            ScrollView { Settings(store: store).padding(20) }
+              .scrollBounceBehavior(.basedOnSize)
+              .frame(width: 300)
+              .background(Palette.pane)
           }
+          .background(Palette.separator)
+        } else {
+          ScrollView {
+            Viewer(store: store).frame(height: 380)
+            Settings(store: store).padding(20)
+          }
+          .scrollBounceBehavior(.basedOnSize)
         }
       }
-      .scrollBounceBehavior(.basedOnSize)
+      .safeAreaInset(edge: .bottom, spacing: 0) { ExportBar(store: store) }
+      .background(Palette.pane)
+      .foregroundStyle(Palette.text)
       .navigationTitle("Export album")
       .inlineTitle()
       .toolbar {
@@ -35,41 +45,187 @@ package struct ExportView: View {
         }
       }
     }
+    .onGeometryChange(for: Double.self) {
+      $0.size.width
+    } action: {
+      width = $0
+    }
     .presentationBackground(Palette.pane)
-    .task { await store.send(.task).finish() }
+    .presentationSizing(.page)
+    // A swipe would throw the unfinished archive away.
+    .interactiveDismissDisabled(store.isExporting)
+    .sensoryFeedback(trigger: store.status) { _, status in
+      switch status {
+      case .ready: .success
+      case .failed: .error
+      case .choosing, .exporting: nil
+      }
+    }
   }
 }
 
-private struct Contents: View {
-  let file: ExportedFile
+// MARK: - Viewer
+
+private struct Viewer: View {
+  let store: StoreOf<ExportFeature>
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 20) {
-      VStack(alignment: .leading, spacing: 4) {
-        Text(file.url.lastPathComponent).font(.title3.weight(.semibold))
-        Text(Int64(file.byteCount), format: .byteCount(style: .file))
-          .foregroundStyle(Palette.secondaryText)
+    let index = store.shownIndex ?? 0
+    VStack(spacing: 0) {
+      if let item = store.items.indices.contains(index) ? store.items[index] : nil {
+        PhotoView(
+          item.photo.resized(to: .screen)
+        )
+        .aspectRatio(item.aspectRatio, contentMode: .fit)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(16)
+        .accessibilityHidden(true)
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+          VStack(alignment: .leading, spacing: 2) {
+            Text(item.title).font(.headline)
+            Text(item.dateText).font(.caption).foregroundStyle(Palette.secondaryText)
+          }
+          .lineLimit(1)
+          Spacer(minLength: 0)
+          Text("\(index + 1) / \(store.items.count)")
+            .font(.caption.monospacedDigit())
+            .foregroundStyle(Palette.secondaryText)
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 12)
+        .accessibilityHidden(true)
       }
+      Filmstrip(items: store.items, index: index, exported: exported) {
+        store.send(.skimmed(to: $0))
+      }
+      .frame(height: 52)
+      .padding(.horizontal, 16)
+      .padding(.bottom, 16)
+      .disabled(store.isExporting)
+    }
+    .background(Palette.surround)
+  }
+
+  /// How many photos are in the archive already, or `nil` when none is being written.
+  private var exported: Int? {
+    guard case .exporting(let progress) = store.status else { return nil }
+    return progress?.finishedPhotos ?? 0
+  }
+}
+
+/// Every photo in a row. Sliding a finger over it runs through the album.
+private struct Filmstrip: View {
+  let items: [TimelineItem]
+  let index: Int
+  let exported: Int?
+  let show: (TimelineItem.ID) -> Void
+
+  var body: some View {
+    GeometryReader { geometry in
+      let size = geometry.size
+      // A long album shows only some of its photos, so each stays large enough to recognize.
+      let count = min(items.count, max(1, Int(size.width / 34)))
+      let cell = size.width / Double(max(count, 1))
+      ZStack(alignment: .leading) {
+        HStack(spacing: 0) {
+          ForEach(0..<count, id: \.self) { place in
+            let item = place * items.count / count
+            PhotoView(items[item].photo)
+              .frame(width: cell - 1, height: size.height)
+              .clipped()
+              .opacity(exported.map { item < $0 ? 1 : 0.3 } ?? 1)
+              .frame(width: cell)
+          }
+        }
+        .clipShape(.rect(cornerRadius: 4))
+        Playhead()
+          .frame(width: 10, height: size.height + 14)
+          .offset(x: (Double(index) + 0.5) / Double(max(items.count, 1)) * size.width - 5)
+      }
+      .frame(height: size.height)
+      .contentShape(.rect)
+      .gesture(
+        DragGesture(minimumDistance: 0).onChanged { drag in
+          show(items[item(at: drag.location.x / size.width)].id)
+        })
+    }
+    .animation(.snappy(duration: 0.2), value: index)
+    .animation(.easeOut(duration: 0.3), value: exported)
+    .sensoryFeedback(.selection, trigger: index) { _, _ in exported == nil }
+    .accessibilityElement()
+    .accessibilityLabel("Photos in the export")
+    .accessibilityValue(
+      items.indices.contains(index)
+        ? "\(items[index].title), \(index + 1) of \(items.count). \(items[index].dateText)" : ""
+    )
+    .accessibilityAdjustableAction { direction in
+      let next = direction == .increment ? index + 1 : index - 1
+      if items.indices.contains(next) { show(items[next].id) }
+    }
+  }
+
+  private func item(at share: Double) -> Int {
+    min(items.count - 1, max(0, Int(share * Double(items.count))))
+  }
+}
+
+private struct Playhead: View {
+  var body: some View {
+    ZStack(alignment: .top) {
+      Rectangle().fill(Palette.selection).frame(width: 2)
+      Path { path in
+        path.addLines([.init(x: 0, y: 0), .init(x: 10, y: 0), .init(x: 5, y: 7)])
+        path.closeSubpath()
+      }
+      .fill(Palette.selection)
+    }
+    .allowsHitTesting(false)
+  }
+}
+
+// MARK: - Settings
+
+private struct Settings: View {
+  @Bindable var store: StoreOf<ExportFeature>
+
+  var body: some View {
+    let accounts = store.items.map(\.accountCount).reduce(0, +)
+    VStack(alignment: .leading, spacing: 22) {
+      VStack(alignment: .leading, spacing: 8) {
+        Text("Photo size").font(.headline)
+        Picker("Photo size", selection: $store.options.photoSize) {
+          Text("Full").tag(ExportOptions.PhotoSize.full)
+          Text("Small").tag(ExportOptions.PhotoSize.small)
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        Text(
+          store.options.photoSize == .full
+            ? "As large as the page allows" : "Up to 2,000 pixels, easier to send"
+        )
+        .font(.subheadline)
+        .foregroundStyle(Palette.secondaryText)
+      }
+      Toggle(isOn: $store.options.includesPages) {
+        VStack(alignment: .leading, spacing: 2) {
+          Text("^[\(store.pageCount) album page](inflect: true)").font(.headline)
+          Text("As stored in Viso, without the location")
+            .font(.subheadline).foregroundStyle(Palette.secondaryText)
+        }
+      }
+      .tint(Palette.selection)
+      Rectangle().fill(Palette.separator).frame(height: 1)
       Row(
-        symbol: "photo", title: "^[\(file.photoCount) photo](inflect: true)",
+        symbol: "photo", title: "^[\(store.items.count) photo](inflect: true)",
         detail: "Cut out and straightened")
       Row(
-        symbol: "book.closed", title: "^[\(file.pageCount) album page](inflect: true)",
-        detail: "As stored in Viso, without the location")
-      Row(
-        symbol: "quote.opening", title: "^[\(file.accountCount) memory](inflect: true)",
+        symbol: "quote.opening", title: "^[\(accounts) memory](inflect: true)",
         detail: "Everyone's version, with dates as uncertain as they gave them")
       Row(
-        symbol: "globe", title: "A web page", detail: "Opens offline in any browser, without Viso")
-      ShareLink(item: file.url) {
-        Label("Share", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity)
-      }
-      .buttonStyle(.glassProminent)
-      .tint(Palette.selection)
-      .controlSize(.large)
+        symbol: "globe", title: "A web page", detail: "Opens offline in a browser, without Viso")
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .padding(24)
+    .disabled(store.isExporting)
   }
 }
 
@@ -94,17 +250,116 @@ private struct Row: View {
   }
 }
 
-#Preview {
-  Color.clear.sheet(isPresented: .constant(true)) {
-    ExportView(
-      store: Store(initialState: ExportFeature.State(albumID: UUID())) {
-        ExportFeature()
-      } withDependencies: {
-        $0.albumExporter.export = { _ in
-          ExportedFile(
-            url: URL(filePath: "/Sample album.zip"), pageCount: 2, photoCount: 9,
-            accountCount: 10, byteCount: 5_400_000)
-        }
-      })
+// MARK: - Bar
+
+/// What happens with the archive now, and the one button for the next step.
+private struct ExportBar: View {
+  let store: StoreOf<ExportFeature>
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  var body: some View {
+    let layout =
+      typeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+      : AnyLayout(HStackLayout(spacing: 16))
+    VStack(spacing: 0) {
+      Rectangle().fill(Palette.separator).frame(height: 1)
+        .overlay(alignment: .leading) { bar }
+      layout {
+        status.frame(maxWidth: .infinity, alignment: .leading)
+        button.controlSize(.large)
+      }
+      .padding(.horizontal, 20)
+      .padding(.vertical, 14)
+    }
+    .background(Palette.pane)
+    .animation(.snappy, value: step)
+  }
+
+  /// Changes between the steps of an export, but not with every photo.
+  private var step: Int {
+    switch store.status {
+    case .choosing: 0
+    case .exporting: 1
+    case .ready: 2
+    case .failed: 3
+    }
+  }
+
+  private var progress: ExportProgress? {
+    if case .exporting(let progress) = store.status { progress } else { nil }
+  }
+
+  /// The line above the bar fills up as the archive grows.
+  @ViewBuilder private var bar: some View {
+    if store.isExporting {
+      GeometryReader { geometry in
+        Rectangle().fill(Palette.selection)
+          .frame(width: geometry.size.width * (progress?.fraction ?? 0), height: 3)
+      }
+      .frame(height: 3)
+      .animation(.easeOut(duration: 0.2), value: progress)
+      .accessibilityHidden(true)
+    }
+  }
+
+  @ViewBuilder private var status: some View {
+    switch store.status {
+    case .choosing:
+      Line(title: "Zip archive", detail: "Nothing leaves this device until you share it")
+    case .exporting(let progress):
+      Line(
+        title: "\(Int((progress?.fraction ?? 0) * 100))%",
+        detail: progress.map {
+          $0.photo == nil
+            ? "Packing the archive"
+            : "Cutting out photo \($0.finishedPhotos + 1) of \($0.photoCount)"
+        } ?? "Reading the album"
+      )
+      .monospacedDigit()
+    case .ready(let file):
+      HStack(spacing: 10) {
+        Image(systemName: "checkmark.circle.fill").font(.title2)
+          .foregroundStyle(Palette.selection)
+          .transition(.scale.combined(with: .opacity))
+          .accessibilityHidden(true)
+        Line(
+          title: file.url.lastPathComponent,
+          detail: Int64(file.byteCount).formatted(.byteCount(style: .file)))
+      }
+    case .failed(let message):
+      Line(title: "The album wasn't exported", detail: message)
+    }
+  }
+
+  @ViewBuilder private var button: some View {
+    switch store.status {
+    case .choosing:
+      prominent(Button("Export") { store.send(.exportTapped) })
+    case .exporting:
+      Button("Cancel") { store.send(.cancelTapped) }.buttonStyle(.glass)
+    case .ready(let file):
+      prominent(ShareLink("Share", item: file.url))
+    case .failed:
+      prominent(Button("Try again") { store.send(.exportTapped) })
+    }
+  }
+
+  private func prominent(_ button: some View) -> some View {
+    button.buttonStyle(.glassProminent).tint(Palette.selection)
+      .foregroundStyle(Palette.onSelection)
+  }
+}
+
+private struct Line: View {
+  let title: String
+  let detail: String
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 2) {
+      Text(title).font(.headline)
+      Text(detail).font(.subheadline).foregroundStyle(Palette.secondaryText)
+    }
+    .accessibilityElement(children: .combine)
   }
 }

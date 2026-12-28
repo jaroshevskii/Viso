@@ -29,7 +29,9 @@ func assertScreen(
   window.traitOverrides.preferredContentSizeCategory =
     look == .largeText ? .accessibilityLarge : .large
   window.traitOverrides.accessibilityContrast = .normal
-  window.rootViewController = UIHostingController(rootView: view)
+  window.rootViewController = UIHostingController(
+    // Outlines are drawn stroke by stroke, and a slow machine would catch them halfway.
+    rootView: view.transaction { $0.animation = nil })
   window.makeKeyAndVisible()
   defer { window.isHidden = true }
   // Glass and symbols finish drawing a few frames after the first layout.

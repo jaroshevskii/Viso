@@ -9,7 +9,7 @@ struct AlbumWebPage {
   let title: String
   let note: String
   let photos: [PhotoToExport]
-  let pages: [(page: Page, image: String)]
+  let pages: [(page: Page, image: String?)]
 
   var html: String {
     let items = photos.map {
@@ -92,8 +92,10 @@ struct AlbumWebPage {
       """
   }
 
-  private func figure(_ page: Page, image: String) -> String {
+  private func figure(_ page: Page, image: String?) -> String {
     let words = [page.title, page.credit].filter { !$0.isEmpty }.map(\.escaped)
+    // Where a page comes from stays in the export even without its picture.
+    guard let image else { return "<p class=\"note\">\(words.joined(separator: "<br>"))</p>" }
     return """
       <figure>
       <img src="\(image.asPath)" alt="Album page: \(page.title.escaped)">
