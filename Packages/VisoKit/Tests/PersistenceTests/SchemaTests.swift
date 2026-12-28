@@ -8,7 +8,7 @@ import VisoCore
 @Suite struct SchemaTests {
   private let database: DatabaseQueue
   private let album = Album(id: UUID(1), title: "Album", createdAt: Date(timeIntervalSince1970: 0))
-  private let page = Page(id: UUID(2), albumID: UUID(1), imageName: "page")
+  private let page = Page(id: UUID(2), albumID: UUID(1), imageName: "page", aspectRatio: 1.5)
   private let photo = Print(
     id: UUID(3), pageID: UUID(2), title: "Bill",
     outline: Quad(x: 0.1, y: 0.2, width: 0.3, height: 0.4))
@@ -88,7 +88,8 @@ import VisoCore
     try database.write { [album] db in try Album.insert { album }.execute(db) }
     #expect(throws: (any Error).self, "A page needs an album that exists") {
       try database.write { db in
-        try Page.insert { Page(id: UUID(8), albumID: UUID(9), imageName: "page") }.execute(db)
+        try Page.insert { Page(id: UUID(8), albumID: UUID(9), imageName: "page", aspectRatio: 1) }
+          .execute(db)
       }
     }
   }

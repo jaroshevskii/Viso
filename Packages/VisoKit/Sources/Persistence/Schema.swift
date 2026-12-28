@@ -9,6 +9,13 @@ package struct Album: Identifiable, Hashable, Sendable {
   /// A sample is labelled as one and can be removed in one step.
   package var isSample = false
   package var createdAt: Date
+
+  package init(id: UUID, title: String = "", isSample: Bool = false, createdAt: Date) {
+    self.id = id
+    self.title = title
+    self.isSample = isSample
+    self.createdAt = createdAt
+  }
 }
 
 /// A photographed album page. The image file is never changed.
@@ -22,6 +29,21 @@ package struct Page: Identifiable, Hashable, Sendable {
   package var credit = ""
   /// The file's name in `PhotoStore`.
   package let imageName: String
+  /// The upright image's width divided by its height, so a page has its shape before it loads.
+  package var aspectRatio: Double
+
+  package init(
+    id: UUID, albumID: Album.ID, position: Int = 0, title: String = "", credit: String = "",
+    imageName: String, aspectRatio: Double
+  ) {
+    self.id = id
+    self.albumID = albumID
+    self.position = position
+    self.title = title
+    self.credit = credit
+    self.imageName = imageName
+    self.aspectRatio = aspectRatio
+  }
 }
 
 /// One photo on a page.
@@ -37,6 +59,23 @@ package struct Print: Identifiable, Hashable, Sendable {
   package var outline: Quad
   /// The account whose date was chosen after comparing them. The others stay.
   package var settledAccountID: Account.ID?
+
+  package init(
+    id: UUID, pageID: Page.ID, position: Int = 0, title: String = "", caption: String = "",
+    outline: Quad, settledAccountID: Account.ID? = nil
+  ) {
+    self.id = id
+    self.pageID = pageID
+    self.position = position
+    self.title = title
+    self.caption = caption
+    self.outline = outline
+    self.settledAccountID = settledAccountID
+  }
+}
+
+extension Print {
+  package var displayTitle: String { title.isEmpty ? "Untitled photo" : title }
 }
 
 /// What one person remembers about a photo. Accounts are added next to each other and never
@@ -51,6 +90,19 @@ package struct Account: Identifiable, Hashable, Sendable {
   package var statement = ""
   package var date: HistoricalDate?
   package var createdAt: Date
+
+  package init(
+    id: UUID, printID: Print.ID, author: String = "", relation: String = "",
+    statement: String = "", date: HistoricalDate? = nil, createdAt: Date
+  ) {
+    self.id = id
+    self.printID = printID
+    self.author = author
+    self.relation = relation
+    self.statement = statement
+    self.date = date
+    self.createdAt = createdAt
+  }
 }
 
 /// Dates are stored as EDTF text, so the database stays readable without the app.
@@ -105,7 +157,8 @@ let migrator: DatabaseMigrator = {
         "position" INTEGER NOT NULL,
         "title" TEXT NOT NULL,
         "credit" TEXT NOT NULL,
-        "imageName" TEXT NOT NULL
+        "imageName" TEXT NOT NULL,
+        "aspectRatio" REAL NOT NULL
       ) STRICT
       """
     ).execute(db)

@@ -7,6 +7,8 @@ package enum Palette {
   package static let surround = AdaptiveColor(light: 0xDDDDDD, dark: 0x151515)
   /// Panes and bars.
   package static let pane = AdaptiveColor(light: 0xF7F7F7, dark: 0x202020)
+  /// Photos on the timeline.
+  package static let clip = AdaptiveColor(light: 0xE4E4E4, dark: 0x3C3C3C)
   /// Lines between panes and years.
   package static let separator = AdaptiveColor(light: 0xC6C6C6, dark: 0x3A3A3A)
   package static let text = AdaptiveColor(light: 0x141414, dark: 0xF2F2F2)
@@ -24,6 +26,9 @@ package enum Palette {
     AdaptiveColor(light: 0x7A3F8C, dark: 0xD3A0E2),
     AdaptiveColor(light: 0x1B6B4A, dark: 0x7CCBA6),
   ]
+
+  /// The color of the account at a place in the list. A fifth person gets the first color again.
+  package static func account(_ index: Int) -> AdaptiveColor { accounts[index % accounts.count] }
 }
 
 /// A color with one value for light and one for dark appearance.

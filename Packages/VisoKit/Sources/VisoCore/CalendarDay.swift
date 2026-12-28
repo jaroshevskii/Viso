@@ -44,6 +44,19 @@ package struct CalendarDay: Hashable, Sendable {
   }
 }
 
+extension CalendarDay {
+  /// The start of the day as a number of years, such as 1908.5 for 2 July 1908.
+  package var yearPosition: Double {
+    let daysBefore = (1..<month).reduce(0) { $0 + Self.length(ofMonth: $1, year: year) }
+    return Double(year) + Double(daysBefore + day - 1) / Self.daysInYear(year)
+  }
+
+  /// The end of the day as a number of years.
+  package var yearPositionAtEnd: Double { yearPosition + 1 / Self.daysInYear(year) }
+
+  private static func daysInYear(_ year: Int) -> Double { isLeap(year) ? 366 : 365 }
+}
+
 extension CalendarDay: Comparable {
   package static func < (lhs: Self, rhs: Self) -> Bool {
     (lhs.year, lhs.month, lhs.day) < (rhs.year, rhs.month, rhs.day)
