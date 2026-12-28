@@ -11,7 +11,7 @@ different years, the app shows both.
 
 [![CI](https://github.com/jaroshevskii/Viso/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jaroshevskii/Viso/actions/workflows/ci.yml)
 
-<img src="docs/media/demo.gif" width="720" alt="Demo: open the sample album, drag four corners onto a photo the app missed, compare two dates, settle on one, export the album as a web page">
+<img src="docs/media/demo.gif" width="720" alt="Demo: open the sample album, drag four corners onto a photo the app missed, compare two dates, settle on one, look through the export, open the exported web page">
 
 ## What it does
 
@@ -66,7 +66,7 @@ Three places worth reading:
 
 ## Tests
 
-- 118 package tests on macOS. Reducers run in a `TestStore` against a real in-memory database.
+- 121 package tests on macOS. Reducers run in a `TestStore` against a real in-memory database.
 - Snapshots in light, dark and large text, in iPhone and iPad layouts, on one pinned simulator.
 - One UI test that walks the whole way: open the sample, add a memory, settle a date, export, relaunch.
 
