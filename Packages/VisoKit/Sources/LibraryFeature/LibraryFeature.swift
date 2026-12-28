@@ -12,6 +12,8 @@ package struct LibraryFeature: Sendable {
     @ObservationStateIgnored
     @Fetch(LibraryAlbums(), animation: .default) package var albums = []
     package var isImporting = false
+    /// `nil` until the first page is read.
+    package var importProgress: ImportProgress?
     /// Unused page files are deleted together with an album. An import saves its files before the
     /// database mentions them, so the two never run at the same time.
     var isDeleting = false
@@ -27,6 +29,7 @@ package struct LibraryFeature: Sendable {
     case deleteTapped(LibraryAlbum)
     case failed(title: String, message: String)
     case importFinished(Album.ID)
+    case importProgressed(ImportProgress)
     case pagesPicked([Data])
     case sampleTapped
     case delegate(Delegate)
@@ -94,6 +97,7 @@ package struct LibraryFeature: Sendable {
 
       case .failed(let title, let message):
         state.isImporting = false
+        state.importProgress = nil
         state.isDeleting = false
         state.alert = AlertState {
           TextState(title)
@@ -104,13 +108,18 @@ package struct LibraryFeature: Sendable {
 
       case .importFinished(let id):
         state.isImporting = false
+        state.importProgress = nil
         return .send(.delegate(.open(id)))
 
+      case .importProgressed(let progress):
+        state.importProgress = progress
+        return .none
+
       case .pagesPicked(let images):
-        return startImport(&state) { try await importer.importPages(images) }
+        return startImport(&state) { try await importer.importPages(images, $0) }
 
       case .sampleTapped:
-        return startImport(&state) { try await importer.importSample() }
+        return startImport(&state) { try await importer.importSample($0) }
 
       case .alert, .delegate:
         return .none
@@ -120,7 +129,10 @@ package struct LibraryFeature: Sendable {
   }
 
   private func startImport(
-    _ state: inout State, _ work: @escaping @Sendable () async throws -> Album.ID
+    _ state: inout State,
+    _ work:
+      @escaping @Sendable (_ report: @escaping @Sendable (ImportProgress) async -> Void)
+      async throws -> Album.ID
   ) -> Effect<Action> {
     // The button is disabled during an import, so this is only a second tap.
     guard !state.isImporting else { return .none }
@@ -129,9 +141,13 @@ package struct LibraryFeature: Sendable {
       return .none
     }
     state.isImporting = true
-    return .run { send in
+    return .run { [albums = state.$albums] send in
       do {
-        await send(.importFinished(try await work()))
+        let id = try await work { await send(.importProgressed($0)) }
+        // Without this the empty library would flash up before the new album opens. The screen
+        // itself shows an error of this read.
+        try? await albums.load()
+        await send(.importFinished(id))
       } catch {
         // The pages before the one that failed are already on disk.
         try await deleteUnusedFiles()

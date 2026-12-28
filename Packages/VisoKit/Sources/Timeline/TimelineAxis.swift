@@ -26,6 +26,11 @@ package struct TimelineAxis: Hashable, Sendable {
     return start...end
   }
 
+  package func middle(of date: HistoricalDate) -> Double {
+    let span = span(of: date)
+    return (span.lowerBound + span.upperBound) / 2
+  }
+
   /// Years to label so that labels are at least `minimumSpacing` of the width apart.
   package func labelledYears(minimumSpacing: Double) -> [Int] {
     let yearWidth = 1 / Double(years.count)

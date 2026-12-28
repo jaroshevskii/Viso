@@ -11,6 +11,8 @@ actor Straightener {
   private let context = CIContext()
 
   func straighten(_ page: URL, outline: Quad, maxPixels: Int) throws -> CGImage {
+    // Someone running through an album asks for more photos than they stop at.
+    try Task.checkCancellation()
     guard outline.isUsable else { throw PageScannerError.unusableOutline }
     guard let image = CIImage(contentsOf: page, options: [.applyOrientationProperty: true]) else {
       throw PageScannerError.unreadablePage

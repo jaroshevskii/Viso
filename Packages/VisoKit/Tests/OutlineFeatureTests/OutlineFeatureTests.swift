@@ -28,6 +28,21 @@ private let photo = Print(
 ) struct OutlineFeatureTests {
   @Dependency(\.defaultDatabase) private var database
 
+  @Test(arguments: [CGSize(width: 370, height: 500), CGSize(width: 700, height: 257)])
+  func loupeIsWholeAndBesideTheFinger(canvas: CGSize) {
+    for x in stride(from: 0, through: canvas.width, by: 5) {
+      for y in stride(from: 0, through: canvas.height, by: 5) {
+        let corner = CGPoint(x: x, y: y)
+        let glass = CGRect(
+          origin: LoupePlace.origin(corner: corner, in: canvas),
+          size: CGSize(width: LoupePlace.size, height: LoupePlace.size))
+        #expect(CGRect(origin: .zero, size: canvas).contains(glass), "\(corner)")
+        let finger = CGRect(x: x - 30, y: y - 30, width: 60, height: 60)
+        #expect(!glass.intersects(finger), "\(corner)")
+      }
+    }
+  }
+
   @Test func addedPhotoComesLastOnThePage() async throws {
     let store = TestStore(initialState: OutlineFeature.State(addingTo: page)) {
       OutlineFeature()

@@ -17,6 +17,9 @@ package struct TimelineItem: Identifiable, Hashable, Sendable {
   package let id: Print.ID
   package let title: String
   package let photo: Photo
+  /// Width over height of the straightened photo.
+  package let aspectRatio: Double
+  package let accountCount: Int
   /// Empty if nobody has dated the photo.
   package let marks: [Mark]
   package let comparison: DateComparison
@@ -26,6 +29,8 @@ package struct TimelineItem: Identifiable, Hashable, Sendable {
     id = print.id
     title = print.displayTitle
     photo = Photo(imageName: page.imageName, outline: print.outline, size: .thumbnail)
+    aspectRatio = print.outline.aspectRatio(onPage: page.aspectRatio)
+    accountCount = accounts.count
 
     let dated = accounts.enumerated().compactMap { index, account in
       account.date.map { Mark(date: $0, author: account.author, accountIndex: index) }

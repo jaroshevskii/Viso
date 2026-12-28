@@ -10,7 +10,8 @@ struct ExportedAlbum: Codable, Equatable {
   struct Page: Codable, Equatable {
     var title: String
     var credit: String
-    var image: String
+    /// `nil` if the person left the whole pages out.
+    var image: String?
     var photos: [Photo]
   }
 
@@ -47,7 +48,7 @@ struct PhotoToExport {
 }
 
 extension ExportedAlbum {
-  init(album: Album, pages: [(page: Persistence.Page, image: String, photos: [PhotoToExport])]) {
+  init(album: Album, pages: [(page: Persistence.Page, image: String?, photos: [PhotoToExport])]) {
     title = album.title
     note = album.isSample ? SampleAlbum.note : ""
     self.pages = pages.map { page, image, photos in

@@ -34,7 +34,7 @@ import VisoCore
   private let directory = URL.temporaryDirectory.appending(path: UUID().uuidString)
 
   @Test func archiveHoldsEveryAccountAndTheOriginalPages() async throws {
-    let id = try await AlbumImporter.liveValue.importSample()
+    let id = try await AlbumImporter.liveValue.importSample { _ in }
     let file = try await AlbumExporter.write(id, in: directory)
     #expect(file.url.lastPathComponent == "Sample album.zip")
     #expect(file.pageCount == 2)
@@ -53,10 +53,11 @@ import VisoCore
     #expect(album.pages.flatMap(\.photos).flatMap(\.accounts).count == 10)
 
     for (page, sample) in zip(album.pages, SampleAlbum.pages) {
-      let copy = try Data(contentsOf: folder.appending(path: page.image))
+      let pageImage = try #require(page.image)
+      let copy = try Data(contentsOf: folder.appending(path: pageImage))
       let original = try Data(contentsOf: sample.image)
       #expect(copy == original)
-      let pageSize = try size(folder.appending(path: page.image))
+      let pageSize = try size(folder.appending(path: pageImage))
       for photo in page.photos {
         // Each outline in this test covers a tenth of the page in both directions.
         let photoSize = try size(folder.appending(path: photo.image))
@@ -72,7 +73,7 @@ import VisoCore
   }
 
   @Test func onlyAnExactDayBecomesTheDateOfAFile() async throws {
-    let id = try await AlbumImporter.liveValue.importSample()
+    let id = try await AlbumImporter.liveValue.importSample { _ in }
     let folder = try unzip(try await AlbumExporter.write(id, in: directory).url)
     let photos = try FileManager.default.contentsOfDirectory(
       at: folder.appending(path: "photos"), includingPropertiesForKeys: nil)
@@ -92,7 +93,7 @@ import VisoCore
   }
 
   @Test func settledDateIsMarkedAndTheOthersStay() async throws {
-    let id = try await AlbumImporter.liveValue.importSample()
+    let id = try await AlbumImporter.liveValue.importSample { _ in }
     try await database.write { db in
       let george = try #require(try Account.where { $0.author.eq("George") }.fetchOne(db))
       try Print.find(george.printID).update { $0.settledAccountID = #bind(george.id) }.execute(db)
@@ -158,7 +159,7 @@ import VisoCore
 
   /// The system's zip stores "й" as two characters, so a link to it would be a different name.
   @Test func linksMatchTheNamesInTheArchive() async throws {
-    let id = try await AlbumImporter.liveValue.importSample()
+    let id = try await AlbumImporter.liveValue.importSample { _ in }
     try await database.write { db in
       try Album.find(id).update { $0.title = "Альбом" }.execute(db)
       try Print.where { $0.title.eq("Bill") }.update { $0.title = "Київський міст" }.execute(db)
@@ -178,7 +179,7 @@ import VisoCore
   }
 
   @Test func exportsDontTouchEachOther() async throws {
-    let id = try await AlbumImporter.liveValue.importSample()
+    let id = try await AlbumImporter.liveValue.importSample { _ in }
     let first = try await AlbumExporter.write(id, in: directory)
     let second = try await AlbumExporter.write(id, in: directory)
     #expect(first.url != second.url)
@@ -208,8 +209,74 @@ import VisoCore
     #expect(try exports().count == 1)
   }
 
+  @Test func smallExportLeavesOutThePagesButNotTheirSource() async throws {
+    let id = try await AlbumImporter.liveValue.importSample { _ in }
+    var options = ExportOptions()
+    options.photoSize = .small
+    options.includesPages = false
+    let sizes = LockIsolated<Set<Int>>([])
+    let file = try await withDependencies {
+      $0.pageScanner.straighten = { image, outline, size in
+        sizes.withValue { _ = $0.insert(size) }
+        return try await PageScanner.liveValue.straighten(image, outline, size)
+      }
+    } operation: {
+      try await AlbumExporter.write(id, options: options, in: directory)
+    }
+    #expect(sizes.value == [2000])
+    #expect(file.pageCount == 0)
+    #expect(file.photoCount == 9)
+    let folder = try unzip(file.url)
+    #expect(!FileManager.default.fileExists(atPath: folder.appending(path: "pages").path))
+    let album = try JSONDecoder().decode(
+      ExportedAlbum.self, from: Data(contentsOf: folder.appending(path: "album.json")))
+    #expect(album.pages.map(\.image) == [nil, nil])
+    #expect(album.pages.map(\.credit) == SampleAlbum.pages.map(\.credit))
+    let html = try String(contentsOf: folder.appending(path: "index.html"), encoding: .utf8)
+    #expect(html.contains("Glenn Loring Allen"))
+    #expect(!html.contains("src=\"pages/"))
+  }
+
+  @Test func everyPhotoIsReportedBeforeItIsCutOut() async throws {
+    let id = try await AlbumImporter.liveValue.importSample { _ in }
+    let reports = LockIsolated<[ExportProgress]>([])
+    let isReportedFirst = LockIsolated<[Bool]>([])
+    _ = try await withDependencies {
+      $0.pageScanner.straighten = { page, outline, size in
+        let cutOut = isReportedFirst.withValue { $0.count }
+        isReportedFirst.withValue { $0.append(reports.value.last?.finishedPhotos == cutOut) }
+        return try await PageScanner.liveValue.straighten(page, outline, size)
+      }
+    } operation: {
+      try await AlbumExporter.write(id, in: directory) { report in
+        reports.withValue { $0.append(report) }
+      }
+    }
+    #expect(isReportedFirst.value == Array(repeating: true, count: 9))
+    let pages = try await database.read { db in try Page.order(by: \.position).fetchAll(db) }
+    let prints = try await database.read { db in try Print.order(by: \.position).fetchAll(db) }
+    let inOrder = pages.flatMap { page in prints.filter { $0.pageID == page.id } }
+    #expect(reports.value.map(\.photo) == inOrder.map(\.id) + [nil])
+    #expect(reports.value.map(\.finishedPhotos) == Array(0...9))
+    #expect(reports.value.allSatisfy { $0.photoCount == 9 && $0.fraction < 1 })
+  }
+
+  @Test func cancelledExportStopsAtTheNextPhotoAndLeavesNothing() async throws {
+    let id = try await AlbumImporter.liveValue.importSample { _ in }
+    let reports = LockIsolated(0)
+    let export = Task {
+      try await AlbumExporter.write(id, in: directory) { _ in
+        reports.withValue { $0 += 1 }
+        withUnsafeCurrentTask { $0?.cancel() }
+      }
+    }
+    await #expect(throws: CancellationError.self) { try await export.value }
+    #expect(reports.value == 1)
+    #expect(try exports().isEmpty)
+  }
+
   @Test func archivesGoWithTheirAlbum() async throws {
-    let deleted = try await AlbumImporter.liveValue.importSample()
+    let deleted = try await AlbumImporter.liveValue.importSample { _ in }
     let kept = UUID()
     try await database.write { db in
       try Album.insert { Album(id: kept, title: "Kept", createdAt: .distantPast) }.execute(db)

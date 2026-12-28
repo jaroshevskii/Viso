@@ -74,6 +74,28 @@ private let prints = [(10, 2, 1), (11, 2, 0), (12, 3, 0)].map { id, page, positi
     }
   }
 
+  @Test func arrowKeysGoThroughTheAlbumInOrder() async throws {
+    let store = try await makeStore()
+    // The page on screen comes first, not the album.
+    await store.send(.pageTapped(UUID(3))) { $0.selectedPageID = UUID(3) }
+    await store.send(.stepped(by: 1)) { $0.print = PrintFeature.State(printID: UUID(12)) }
+    await store.send(.stepped(by: 1))
+    await store.send(.stepped(by: -1)) {
+      $0.selectedPageID = UUID(2)
+      $0.print = PrintFeature.State(printID: UUID(10))
+    }
+    await store.send(.stepped(by: -1)) { $0.print = PrintFeature.State(printID: UUID(11)) }
+    await store.send(.stepped(by: -1))
+  }
+
+  @Test func arrowKeysLeaveTheCornerEditorAlone() async throws {
+    let store = try await makeStore()
+    await store.send(.addPhotoTapped)
+    let editor = store.state.outline
+    await store.send(.stepped(by: 1))
+    #expect(editor != nil && store.state.outline == editor)
+  }
+
   @Test func removedPhotoIsNoLongerSelected() async throws {
     let store = try await makeStore()
     await store.send(.printTapped(UUID(10)))
@@ -82,7 +104,11 @@ private let prints = [(10, 2, 1), (11, 2, 0), (12, 3, 0)].map { id, page, positi
 
   @Test func exportIsAboutTheOpenAlbum() async throws {
     let store = try await makeStore()
-    await store.send(.exportTapped) { $0.export = ExportFeature.State(albumID: album.id) }
+    await store.send(.exportTapped) {
+      $0.export = ExportFeature.State(
+        albumID: album.id, items: $0.contents.timeline, pageCount: 2)
+    }
+    #expect(store.state.export?.items.isEmpty == false)
   }
 
   @Test func editorClosesWithItsPhoto() async throws {
@@ -108,6 +134,37 @@ private let prints = [(10, 2, 1), (11, 2, 0), (12, 3, 0)].map { id, page, positi
     state.album?.selectedPageID = pages[1].id
     let store = TestStore(initialState: state) { AppFeature() }
     await store.send(.library(.delegate(.open(UUID(99)))))
+  }
+
+  @Test(arguments: [("  Mill Valley ", "Mill Valley"), ("  ", "Album")])
+  func renamedAlbumAlwaysHasAName(typed: String, stored: String) async throws {
+    @Dependency(\.defaultDatabase) var database
+    try await database.write { db in
+      try Album.insert { Album(id: UUID(9), title: "Other", createdAt: .distantPast) }.execute(db)
+    }
+    let store = try await makeStore()
+    await store.send(.renameTapped) {
+      $0.title = "Album"
+      $0.isRenaming = true
+    }
+    await store.send(.binding(.set(\.title, typed))) { $0.title = typed }
+    #expect(store.state.canRename == (stored != "Album"))
+    await store.send(.renameConfirmed).finish()
+    let titles = try await database.read { db in try Album.order(by: \.title).fetchAll(db) }
+      .map(\.title)
+    #expect(titles == [stored, "Other"])
+  }
+
+  @Test func renamingADeletedAlbumIsExplained() async throws {
+    @Dependency(\.defaultDatabase) var database
+    let store = try await makeStore()
+    store.exhaustivity = .off
+    await store.send(.renameTapped)
+    try await database.write { db in try Album.find(album.id).delete().execute(db) }
+    await store.send(.binding(.set(\.title, "Mill Valley")))
+    await store.send(.renameConfirmed)
+    await store.receive(\.failed, "The album has been deleted.")
+    #expect(store.state.alert != nil)
   }
 
   @Test func openedAlbumIsShown() async {

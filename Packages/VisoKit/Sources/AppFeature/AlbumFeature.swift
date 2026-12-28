@@ -17,6 +17,11 @@ struct AlbumFeature: Sendable {
     @ObservationStateIgnored
     @Fetch var contents: AlbumContents.Value
     var selectedPageID: Page.ID?
+    /// The new name while it is being typed.
+    var title = ""
+    var canRename: Bool { !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    var isRenaming = false
+    @Presents var alert: AlertState<Never>?
     @Presents var export: ExportFeature.State?
     @Presents var outline: OutlineFeature.State?
     /// The selected photo: a pane in a wide window, a screen in a narrow one.
@@ -39,17 +44,27 @@ struct AlbumFeature: Sendable {
     }
   }
 
-  enum Action {
+  enum Action: BindableAction {
     case addPhotoTapped
+    case alert(PresentationAction<Never>)
+    case binding(BindingAction<State>)
     case export(PresentationAction<ExportFeature.Action>)
     case exportTapped
+    case failed(String)
     case outline(PresentationAction<OutlineFeature.Action>)
     case pageTapped(Page.ID)
     case print(PresentationAction<PrintFeature.Action>)
     case printTapped(Print.ID)
+    case renameConfirmed
+    case renameTapped
+    /// To the next or an earlier photo in the album's order.
+    case stepped(by: Int)
   }
 
+  @Dependency(\.defaultDatabase) private var database
+
   var body: some ReducerOf<Self> {
+    BindingReducer()
     Reduce { state, action in
       switch action {
       case .addPhotoTapped:
@@ -58,7 +73,17 @@ struct AlbumFeature: Sendable {
         return .none
 
       case .exportTapped:
-        state.export = ExportFeature.State(albumID: state.albumID)
+        state.export = ExportFeature.State(
+          albumID: state.albumID, items: state.contents.timeline,
+          pageCount: state.contents.pages.count)
+        return .none
+
+      case .failed(let message):
+        state.alert = AlertState {
+          TextState("The album wasn't renamed")
+        } message: {
+          TextState(message)
+        }
         return .none
 
       case .outline(.presented(.delegate(.saved(let id)))):
@@ -86,19 +111,54 @@ struct AlbumFeature: Sendable {
         return .none
 
       case .printTapped(let id):
-        // The timeline also shows photos from other pages.
-        state.selectedPageID = state.contents.prints.first { $0.id == id }?.pageID
-        state.outline = nil
-        state.print = PrintFeature.State(printID: id)
+        select(id, in: &state)
         return .none
 
-      case .export, .outline, .print:
+      case .renameConfirmed:
+        // Without a name the album would be a blank line in the library and in the export.
+        guard state.canRename else { return .none }
+        let title = state.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        return .run { [id = state.albumID] _ in
+          try await database.write { db in
+            try Album.find(id).update { $0.title = #bind(title) }.execute(db)
+            guard db.changesCount == 1 else { throw AlbumRemoved() }
+          }
+        } catch: { error, send in
+          await send(.failed(error.localizedDescription))
+        }
+
+      case .renameTapped:
+        state.title = state.contents.album?.title ?? ""
+        state.isRenaming = true
+        return .none
+
+      case .stepped(let step):
+        // The corner editor has its own ways out. A stray key must not throw its work away.
+        guard state.outline == nil else { return .none }
+        let prints = state.contents.prints
+        // Without a selection, the first step goes to the start of the page on screen.
+        let current = prints.firstIndex { $0.id == state.print?.printID }
+        let start = prints.firstIndex { $0.pageID == state.page?.id }
+        guard let next = current.map({ $0 + step }) ?? start, prints.indices.contains(next)
+        else { return .none }
+        select(prints[next].id, in: &state)
+        return .none
+
+      case .alert, .binding, .export, .outline, .print:
         return .none
       }
     }
+    .ifLet(\.$alert, action: \.alert)
     .ifLet(\.$export, action: \.export) { ExportFeature() }
     .ifLet(\.$outline, action: \.outline) { OutlineFeature() }
     .ifLet(\.$print, action: \.print) { PrintFeature() }
+  }
+
+  private func select(_ id: Print.ID, in state: inout State) {
+    // The timeline also shows photos from other pages.
+    state.selectedPageID = state.contents.prints.first { $0.id == id }?.pageID
+    state.outline = nil
+    state.print = PrintFeature.State(printID: id)
   }
 }
 
@@ -128,4 +188,8 @@ struct AlbumContents: FetchKeyRequest {
         TimelineItem(print: print, page: page, accounts: accounts[print.id] ?? [])
       })
   }
+}
+
+private struct AlbumRemoved: LocalizedError {
+  var errorDescription: String? { "The album has been deleted." }
 }

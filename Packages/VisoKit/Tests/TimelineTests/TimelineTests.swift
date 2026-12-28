@@ -51,6 +51,12 @@ import VisoCore
     #expect(axis.span(of: try date("[1908..]")).upperBound == 1)
   }
 
+  /// 1907 to 1917, so a year is a tenth of the width.
+  @Test func middleOfAYear() throws {
+    let axis = try axis("1908", "1915")
+    #expect(abs(axis.middle(of: try date("1908")) - 0.15) < 0.001)
+  }
+
   @Test func labelsKeepTheirDistance() throws {
     let axis = try axis("1908", "1915")
     #expect(axis.labelledYears(minimumSpacing: 0.1) == Array(1907..<1917))
