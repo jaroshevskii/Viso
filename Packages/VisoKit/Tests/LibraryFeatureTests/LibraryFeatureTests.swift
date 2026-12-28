@@ -1,3 +1,4 @@
+import AlbumImporter
 import ComposableArchitecture
 import DependenciesTestSupport
 import Foundation
@@ -19,16 +20,20 @@ struct LibraryFeatureTests {
 
   @Test func openingTheSampleImportsItOnce() async {
     let id = UUID()
+    let progress = ImportProgress(
+      pageCount: 2, pages: [.init(imageName: "page", aspectRatio: 1.5)])
     let (pagesRead, finishReading) = AsyncStream.makeStream(of: Void.self)
     let store = TestStore(initialState: LibraryFeature.State()) {
       LibraryFeature()
     } withDependencies: {
-      $0.albumImporter.importSample = {
+      $0.albumImporter.importSample = { report in
+        await report(progress)
         for await _ in pagesRead { break }
         return id
       }
     }
     await store.send(.sampleTapped) { $0.isImporting = true }
+    await store.receive(\.importProgressed) { $0.importProgress = progress }
     // A second tap while the pages are being read does nothing.
     await store.send(.sampleTapped)
     // Deleting would take the files of the pages that aren't in the database yet.
@@ -39,7 +44,10 @@ struct LibraryFeatureTests {
     }
     await store.send(.alert(.dismiss)) { $0.alert = nil }
     finishReading.yield()
-    await store.receive(\.importFinished) { $0.isImporting = false }
+    await store.receive(\.importFinished) {
+      $0.isImporting = false
+      $0.importProgress = nil
+    }
     await store.receive(\.delegate.open, id)
   }
 
@@ -48,12 +56,19 @@ struct LibraryFeatureTests {
     let store = TestStore(initialState: LibraryFeature.State()) {
       LibraryFeature()
     } withDependencies: {
-      $0.albumImporter.importPages = { _ in throw ImportFailed() }
+      $0.albumImporter.importPages = { _, report in
+        await report(ImportProgress(pageCount: 1))
+        throw ImportFailed()
+      }
       $0.photoStore.removeAll = { keptFiles.setValue($0) }
     }
     await store.send(.pagesPicked([Data()])) { $0.isImporting = true }
+    await store.receive(\.importProgressed) {
+      $0.importProgress = ImportProgress(pageCount: 1)
+    }
     await store.receive(\.failed) {
       $0.isImporting = false
+      $0.importProgress = nil
       $0.alert = AlertState {
         TextState("The pages weren't added")
       } message: {
@@ -107,7 +122,7 @@ struct LibraryFeatureTests {
     } withDependencies: {
       $0.albumExporter.removeArchives = { _ in }
       $0.photoStore.removeAll = { _ in for await _ in deletions { break } }
-      $0.albumImporter.importSample = { id }
+      $0.albumImporter.importSample = { _ in id }
     }
     store.exhaustivity = .off
     try await store.state.$albums.load()

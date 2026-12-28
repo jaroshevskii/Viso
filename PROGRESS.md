@@ -17,6 +17,7 @@ Updated 27 December 2026. A new session should read this file, `PLAN.md` and `CL
 - [#10](https://github.com/jaroshevskii/Viso/pull/10): export as a zip with a web page, the photos, the pages and a JSON file. One UI test for the whole scenario.
 - [#11](https://github.com/jaroshevskii/Viso/pull/11): album titles can be changed, a hint in an empty timeline, the app icon.
 - [#13](https://github.com/jaroshevskii/Viso/pull/13): export window with a viewer, a filmstrip, choices and real progress.
+- [#14](https://github.com/jaroshevskii/Viso/pull/14): an import shows each page while it is scanned, then its outlines.
 
 ## Next
 
