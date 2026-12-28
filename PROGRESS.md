@@ -1,6 +1,6 @@
 # Progress
 
-Updated 27 December 2026. A new session should read this file, `PLAN.md` and `CLAUDE.md` first.
+Updated 28 December 2026. A new session should read this file, `PLAN.md` and `CLAUDE.md` first.
 
 ## Merged
 
@@ -8,9 +8,6 @@ Updated 27 December 2026. A new session should read this file, `PLAN.md` and `CL
 - [#4](https://github.com/jaroshevskii/Viso/pull/4): `VisoCore` with uncertain dates; lint and package tests in CI.
 - [#5](https://github.com/jaroshevskii/Viso/pull/5): plan, progress, `CLAUDE.md`.
 - [#6](https://github.com/jaroshevskii/Viso/pull/6): app skeleton: `AppFeature`, `DesignSystem`, snapshot tests on a pinned simulator. The first version of the app is gone.
-
-## In review
-
 - [#7](https://github.com/jaroshevskii/Viso/pull/7): `PageScanner`, `Persistence`, `SampleAlbum`.
 - [#8](https://github.com/jaroshevskii/Viso/pull/8): `AlbumImporter`, dates in words, `Timeline`, `PhotoViews`.
 - [#9](https://github.com/jaroshevskii/Viso/pull/9): screens: library, album page with outlines, corners moved by hand, one photo with everyone's memories, timeline.
@@ -19,11 +16,14 @@ Updated 27 December 2026. A new session should read this file, `PLAN.md` and `CL
 - [#13](https://github.com/jaroshevskii/Viso/pull/13): export window with a viewer, a filmstrip, choices and real progress.
 - [#14](https://github.com/jaroshevskii/Viso/pull/14): an import shows each page while it is scanned, then its outlines.
 - [#15](https://github.com/jaroshevskii/Viso/pull/15): outlines drawn like with a pen, a loupe for corners, timeline zoom, arrow keys, snapshots that wait for a still screen.
+- [#12](https://github.com/jaroshevskii/Viso/pull/12): README with screenshots, a demo, and two decision records.
 
 ## Next
 
-1. README with screenshots, demo video.
+1. Run the app on a real iPhone and iPad.
 2. A page that can't be read stops the whole import. Let the other pages through and retry the bad one, as `PLAN.md` says.
+3. The stored pages lose the GPS position but keep the camera's owner name and serial number. Decide what an export should carry.
+4. Read an exported zip back in.
 
 Not now: sync, glare removal, dictation, Mac.
 
@@ -34,5 +34,9 @@ Not now: sync, glare removal, dictation, Mac.
 ## Not verified yet
 
 - The app on a real device.
+- The detector on iOS 26.
+- VoiceOver, tried by a person who uses it.
+- An iPad window that is resized while a photo is open.
+- The exported web page on Windows and Linux.
 - Anything on glossy prints.
 - `main` is not protected, so CI does not yet block a merge by itself.
