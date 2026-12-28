@@ -107,6 +107,6 @@ I built Viso with Claude Code. [CLAUDE.md](CLAUDE.md) has the rules it works by.
 ## License
 
 Copyright © 2025–2026 Oleksandr Yaroshevskyi. The code is under the [GNU General Public License, version 3](LICENSE).
-You may use and change it. If you distribute an app built from it, its source has to be open under the same license,
-and this copyright notice has to stay. Versions up to `2dbd5d6` were released under MIT and stay under MIT. The sample
+You may use and change it. If you distribute an app built from it, you must offer its source to the people you give it
+to, under the same license, and keep this copyright notice. Versions up to `2dbd5d6` were released under MIT and stay under MIT. The sample
 pages are in the public domain and not covered by this license.
